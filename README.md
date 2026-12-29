@@ -48,6 +48,7 @@ screens/
   gauge_screen.py            Six gauges, GAUGE_CONFIGS
   navigation_screen.py       Launches Organic Maps, gpsd status
   audio_screen.py            Source/volume/playback UI (skeleton, TODOs)
+  console_audio.py           v3 audio: phone over Bluetooth (core/bt_audio.py)
   settings_screen.py         Data source, display, audio, nav, startup, system, diagnostics
   debug_panel.py             Debug window (metrics, UI stalls, errors, log)
 tools/

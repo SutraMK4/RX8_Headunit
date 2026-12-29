@@ -114,6 +114,9 @@ samples/                small CSV recorded from ELM327-emulator
   `console_audio.py`, `console_settings.py`, shared parts in
   `console_widgets.py`. Map and settings inherit their logic from the v1
   screens, so change behaviour there. Gauge limits come from `GAUGE_CONFIGS`.
+  Sound: phone -> Bluetooth -> Pi (PipeWire) -> HDMI -> display's 3.5 mm jack ->
+  GTA adapter's AUX -> factory radio, which stays. `core/bt_audio.py` controls
+  it through busctl, wpctl and bluetoothctl.
   Controls without a function (map search, RECALC, NORTH, playback,
   brightness, timeout, ...) are left out until something is behind them.
 - Pi setup: `setup/install_pi.sh` (once), `setup/start.sh` (autostart).

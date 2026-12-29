@@ -243,6 +243,7 @@ class LevelBar(QWidget):
     def __init__(self, value=0):
         super().__init__()
         self.design = (400, 100)
+        self._held = False
         self._value = int(value)
 
     def value(self):
@@ -255,17 +256,23 @@ class LevelBar(QWidget):
             self.update()
             self.changed.emit(value)
 
+    def held(self):
+        """True while a finger is on the bar: do not move it from outside."""
+        return self._held
+
     def _from_event(self, event):
         # steps of 5: one segment
         self.setValue(round(event.x() / max(1, self.width()) * self.SEGMENTS) * 5)
 
     def mousePressEvent(self, event):
+        self._held = True
         self._from_event(event)
 
     def mouseMoveEvent(self, event):
         self._from_event(event)
 
     def mouseReleaseEvent(self, _event):
+        self._held = False
         self.released.emit()
 
     def paintEvent(self, _event):

@@ -14,7 +14,6 @@ import logging
 import shutil
 import subprocess
 
-from PyQt5.QtCore import Qt
 from PyQt5.QtWidgets import QLineEdit
 
 from core import diagnostics as diag

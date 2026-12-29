@@ -7,7 +7,7 @@ right (same numbered blocks as the gauge screen).
 
 import math
 
-from PyQt5.QtCore import QPointF, QRectF, Qt
+from PyQt5.QtCore import QPointF, Qt
 from PyQt5.QtGui import QColor, QPainterPath, QPen
 from PyQt5.QtWidgets import QAbstractButton, QWidget
 
@@ -76,8 +76,9 @@ class ConsoleHomeScreen(ConsolePage, QWidget):
         nav = self.main_window.screens.get("navigation")
         if nav is not None:
             self.modules["navigation"].set_status(*nav.gps_summary())
-        self.modules["audio"].set_status(
-            self.state.get("audio", "source", default="aux").upper(), AMBER)
+        audio = self.main_window.screens.get("audio")
+        if audio is not None:
+            self.modules["audio"].set_status(*audio.summary())
         temp = pi_temperature()
         self.modules["settings"].set_status(
             "PI TEMP N/A" if temp is None else f"PI {temp:.0f} °C", GREY if temp is None else AMBER)
