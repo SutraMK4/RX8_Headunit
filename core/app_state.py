@@ -29,7 +29,7 @@ DEFAULT_CONFIG = {
         "timeout": 30,
     },
     "display": {
-        "layout": "v1",         # v1 = original UI, v2 = "Night drive" (Figma)
+        "layout": "v1",         # v1 = original UI, v2 = "Night drive" (Figma), v3 = "Ops console"
         "brightness": 80,
         "timeout_seconds": 0,   # 0 = never
         "fullscreen": False,

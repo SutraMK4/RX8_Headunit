@@ -15,9 +15,10 @@ py main.py
 ```
 
 ```bash
-# Raspberry Pi / Linux
-python3 -m pip install -r requirements.txt
-python3 main.py
+# Raspberry Pi (fresh Raspberry Pi OS Trixie 64-bit with desktop), once:
+bash setup/install_pi.sh && sudo reboot
+# After that it starts by itself. By hand, on the Pi desktop:
+bash setup/start.sh
 ```
 
 Settings are saved to `~/.rx8_headunit/config.json` (on Windows:
@@ -121,14 +122,15 @@ What each value means, with ranges from a real RX-8 drive:
 CSV format: header `elapsed_s,RPM,COOLANT_TEMP,...`. Columns are python-obd
 command names, values are plain numbers (rpm, °C, km/h, %), empty = no reading.
 
-## Layouts (v1 / v2)
+## Layouts (v1 / v2 / v3)
 
-Two UI layouts exist side by side:
+Three UI layouts exist side by side:
 
 | | |
 |---|---|
 | `v1` | Original layout (default) |
 | `v2` | "Night drive", implemented from Figma: new home screen and bottom bar |
+| `v3` | "Ops console": new gauge screen and bottom bar; home screen from v2 |
 
 Switch in **Settings → Display → Layout**, press Save, restart. Or for one run:
 

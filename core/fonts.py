@@ -12,6 +12,7 @@ Families (all SIL Open Font License, licence files next to the fonts):
     display   Orbitron   — logo, "RX-8" hero
     heading   Rajdhani   — titles, values, clock
     mono      IBM Plex Mono — labels, small technical text
+    console   Saira Extra Condensed — layout v3 (console_bold: big numbers)
 """
 
 import logging
@@ -28,8 +29,11 @@ FILES = {
     "display": ["Orbitron-Variable.ttf", "Orbitron-Bold.ttf"],
     "heading": ["Rajdhani-SemiBold.ttf"],
     "mono":    ["IBMPlexMono-Regular.ttf", "IBMPlexMono-Medium.ttf"],
+    "console": ["SairaExtraCondensed-SemiBold.ttf"],
+    "console_bold": ["SairaExtraCondensed-ExtraBold.ttf"],
 }
-FALLBACK = {"display": "Arial", "heading": "Arial", "mono": "Courier New"}
+FALLBACK = {"display": "Arial", "heading": "Arial", "mono": "Courier New",
+            "console": "Arial", "console_bold": "Arial"}
 
 _families = {}
 

@@ -3,3 +3,6 @@ __pycache__/
 
 # ELM327-emulator log files (written to the folder it is started from)
 elm.log*
+
+# Virtual environment (Pi)
+.venv/

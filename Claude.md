@@ -106,9 +106,13 @@ samples/                small CSV recorded from ELM327-emulator
 
 ### Layout v2 and the Figma workflow
 
-- Layout is chosen at start: config `display.layout` ("v1" default, "v2") or
+- Layout is chosen at start: config `display.layout` ("v1" default, "v2", "v3") or
   `py main.py --layout v2`. `MainWindow` picks `HomeScreenV2` + `NavBarV2`
   for v2; other screens are still v1.
+- v3 "Ops console" (`screens/console_screen.py`) is the direction Roger chose
+  (Dec 2026). Gauges and bottom bar are done; Home is still v2, Map, Audio
+  and Settings are v1. Limits come from `GAUGE_CONFIGS`.
+- Pi setup: `setup/install_pi.sh` (once), `setup/start.sh` (autostart).
 - Figma source: file `CBKo9oyYbDV1pKuGCFEcy5`, frame `2:2` "RX-8 · Night
   drive startup" (1440 × 960). Roger is on Figma Starter with a View seat:
   **6 MCP read calls per month**. Use one `get_design_context` per frame

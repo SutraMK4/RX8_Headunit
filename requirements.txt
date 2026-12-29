@@ -3,7 +3,8 @@
 #                python3 -m pip install -r requirements.txt   (Linux / Raspberry Pi)
 
 # UI framework (includes QtSvg, used for the logos on the home screen)
-PyQt5>=5.15
+# On the Pi it comes from apt instead (setup/install_pi.sh): pip cannot build it there.
+PyQt5>=5.15; platform_machine != "aarch64"
 
 # OBD-II interface (OBDLink SX). Also pulls in pyserial.
 obd>=0.7.1

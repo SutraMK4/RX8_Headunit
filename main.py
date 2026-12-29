@@ -20,7 +20,7 @@ def main():
     ap = argparse.ArgumentParser(description="RX-8 head unit")
     ap.add_argument("--debug", action="store_true",
                     help="verbose logging, open the debug panel at start")
-    ap.add_argument("--layout", choices=["v1", "v2"],
+    ap.add_argument("--layout", choices=["v1", "v2", "v3"],
                     help="UI layout for this run (overrides the saved setting)")
     args, qt_args = ap.parse_known_args()
 

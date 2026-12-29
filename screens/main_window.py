@@ -47,23 +47,29 @@ class MainWindow(QMainWindow):
         layout.addWidget(self.stack, stretch=1)
 
         # ── Bottom nav bar ─────────────────────────────────────────
-        # Layout v1 (original) or v2 ("Night drive", from Figma)
+        # Layout v1 (original), v2 ("Night drive", from Figma), v3 ("Ops console")
         self.layout_version = state.get("display", "layout", default="v1")
         if self.layout_version == "v2":
             from screens.v2_widgets import NavBarV2
             self.nav_bar = NavBarV2(self)
+        elif self.layout_version == "v3":
+            from screens.console_screen import ConsoleNavBar
+            self.nav_bar = ConsoleNavBar(self)
         else:
             self.nav_bar = NavBar(self)
         layout.addWidget(self.nav_bar)
 
         # ── Screens ────────────────────────────────────────────────
         self.screens = {}
-        if self.layout_version == "v2":
+        if self.layout_version in ("v2", "v3"):
             from screens.home_screen_v2 import HomeScreenV2 as home_cls
         else:
             home_cls = HomeScreen
+        gauge_cls = GaugeScreen
+        if self.layout_version == "v3":
+            from screens.console_screen import ConsoleGaugeScreen as gauge_cls
         for name, cls in (("home",       home_cls),
-                          ("gauges",     GaugeScreen),
+                          ("gauges",     gauge_cls),
                           ("navigation", NavigationScreen),
                           ("audio",      AudioScreen),
                           ("settings",   SettingsScreen)):

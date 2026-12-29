@@ -222,11 +222,11 @@ class SettingsScreen(QWidget):
 
         layout_row = Row("Layout")
         self._layout = QComboBox()
-        self._layout.addItems(["v1", "v2"])
+        self._layout.addItems(["v1", "v2", "v3"])
         self._layout.setCurrentText(self.state.get("display", "layout", default="v1"))
         self._layout.setStyleSheet(combo_style())
         layout_row.add(self._layout)
-        layout_hint = QLabel("v2 = Night drive (Figma). Save, then restart the app.")
+        layout_hint = QLabel("v2 = Night drive, v3 = Ops console. Save, then restart the app.")
         layout_hint.setStyleSheet(f"color: {theme.TEXT_DIM}; font-size: {theme.FONT_SIZE_SM}pt;")
         layout_row.add(layout_hint)
         section.add(layout_row)
