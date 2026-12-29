@@ -119,6 +119,8 @@ samples/                small CSV recorded from ELM327-emulator
   it through busctl, wpctl and bluetoothctl.
   Controls without a function (map search, RECALC, NORTH, playback,
   brightness, timeout, ...) are left out until something is behind them.
+- Ignition shutdown: `setup/ignition.py` as system service `rx8-ignition`, GPIO17,
+  60 s delay relay, plan in `docs/POWER_PLAN.md`.
 - Pi setup: `setup/install_pi.sh` (once), `setup/start.sh` (autostart).
 - Figma source: file `CBKo9oyYbDV1pKuGCFEcy5`, frame `2:2` "RX-8 · Night
   drive startup" (1440 × 960). Roger is on Figma Starter with a View seat:

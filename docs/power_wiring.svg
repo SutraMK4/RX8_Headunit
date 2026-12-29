@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1300 720" font-family="Arial, Helvetica, sans-serif"><rect width="1300" height="720" fill="#0b0b0b"/>
+<text x="40" y="50" text-anchor="start" fill="#ff9a1f" font-size="28">RX-8 head unit: power and ignition signal</text>
+<polyline points="250,150 470,150" fill="none" stroke="#ff5a4a" stroke-width="5"/>
+<polyline points="250,430 640,430" fill="none" stroke="#ffd23f" stroke-width="5"/>
+<polyline points="370,430 370,240 470,240" fill="none" stroke="#ffd23f" stroke-width="5"/>
+<polyline points="690,150 800,150" fill="none" stroke="#ff5a4a" stroke-width="5"/>
+<polyline points="1000,150 1080,150" fill="none" stroke="#5fe08a" stroke-width="5"/>
+<polyline points="880,430 1080,430" fill="none" stroke="#5fe08a" stroke-width="5"/>
+<polyline points="880,480 1080,480" fill="none" stroke="#8fa3b0" stroke-width="5"/>
+<polyline points="595,290 595,600" fill="none" stroke="#8fa3b0" stroke-width="5"/>
+<polyline points="930,220 930,600" fill="none" stroke="#8fa3b0" stroke-width="5"/>
+<polyline points="720,520 720,600" fill="none" stroke="#8fa3b0" stroke-width="5"/>
+<polyline points="140,600 930,600" fill="none" stroke="#8fa3b0" stroke-width="5"/>
+<rect x="40" y="105" width="210" height="90" fill="#000" stroke="#ff5a4a" stroke-width="3"/><text x="145.0" y="135" text-anchor="middle" fill="#fff" font-size="21" font-weight="bold">Permanent 12 V</text><text x="145.0" y="161" text-anchor="middle" fill="#c9c2bb" font-size="17">blue/red (measure!)</text>
+<rect x="40" y="385" width="210" height="90" fill="#000" stroke="#ffd23f" stroke-width="3"/><text x="145.0" y="415" text-anchor="middle" fill="#fff" font-size="21" font-weight="bold">ACC 12 V (key)</text><text x="145.0" y="441" text-anchor="middle" fill="#c9c2bb" font-size="17">green/orange (measure!)</text>
+<rect x="470" y="105" width="220" height="185" fill="#000" stroke="#ff9a1f" stroke-width="3"/><text x="580.0" y="204.5" text-anchor="middle" fill="#fff" font-size="21" font-weight="bold">Delay relay 60 s</text>
+<rect x="800" y="105" width="200" height="115" fill="#000" stroke="#ff9a1f" stroke-width="3"/><text x="900.0" y="135" text-anchor="middle" fill="#fff" font-size="21" font-weight="bold">Converter</text><text x="900.0" y="161" text-anchor="middle" fill="#c9c2bb" font-size="17">12 V to 5 V, 5 A</text><text x="900.0" y="184" text-anchor="middle" fill="#c9c2bb" font-size="17">USB-C</text>
+<rect x="1080" y="105" width="180" height="115" fill="#000" stroke="#5fe08a" stroke-width="3"/><text x="1170.0" y="135" text-anchor="middle" fill="#fff" font-size="21" font-weight="bold">Pi 5</text><text x="1170.0" y="161" text-anchor="middle" fill="#c9c2bb" font-size="17">USB-C power</text><text x="1170.0" y="184" text-anchor="middle" fill="#c9c2bb" font-size="17">+ display via USB</text>
+<rect x="640" y="385" width="240" height="135" fill="#000" stroke="#ff9a1f" stroke-width="3"/><text x="760.0" y="415" text-anchor="middle" fill="#fff" font-size="21" font-weight="bold">Optocoupler PC817</text><text x="760.0" y="441" text-anchor="middle" fill="#c9c2bb" font-size="17">keeps 12 V away</text><text x="760.0" y="464" text-anchor="middle" fill="#c9c2bb" font-size="17">from the Pi</text>
+<rect x="1080" y="385" width="180" height="135" fill="#000" stroke="#5fe08a" stroke-width="3"/><text x="1170" y="372" text-anchor="middle" fill="#fff" font-size="21" font-weight="bold">Pi 5 header</text>
+<rect x="40" y="570" width="210" height="60" fill="#000" stroke="#8fa3b0" stroke-width="3"/><text x="145.0" y="607.0" text-anchor="middle" fill="#fff" font-size="21" font-weight="bold">Body ground</text>
+<text x="484" y="157" text-anchor="start" fill="#fff" font-size="17">30</text>
+<text x="484" y="247" text-anchor="start" fill="#fff" font-size="17">15</text>
+<text x="676" y="157" text-anchor="end" fill="#fff" font-size="17">87</text>
+<text x="595" y="280" text-anchor="middle" fill="#fff" font-size="17">31</text>
+<rect x="290" y="132" width="70" height="36" fill="#0b0b0b" stroke="#ff5a4a" stroke-width="3"/>
+<text x="325" y="157" text-anchor="middle" fill="#fff" font-size="17">5 A</text>
+<rect x="275" y="412" width="60" height="36" fill="#0b0b0b" stroke="#ffd23f" stroke-width="3"/>
+<text x="305" y="437" text-anchor="middle" fill="#fff" font-size="17">1 A</text>
+<rect x="470" y="412" width="100" height="36" fill="#0b0b0b" stroke="#ffd23f" stroke-width="3"/>
+<text x="520" y="437" text-anchor="middle" fill="#fff" font-size="17">2.2 kΩ</text>
+<text x="745" y="137" text-anchor="middle" fill="#ff5a4a" font-size="17">12 V</text>
+<text x="1040" y="137" text-anchor="middle" fill="#5fe08a" font-size="17">5 V</text>
+<text x="1005" y="418" text-anchor="middle" fill="#5fe08a" font-size="17">signal</text>
+<text x="1005" y="503" text-anchor="middle" fill="#8fa3b0" font-size="17">GND</text>
+<text x="1094" y="437" text-anchor="start" fill="#fff" font-size="17">pin 11 (GPIO17)</text>
+<text x="1094" y="487" text-anchor="start" fill="#fff" font-size="17">pin 9 (GND)</text>
+<text x="655" y="437" text-anchor="start" fill="#fff" font-size="17">1</text>
+<text x="866" y="437" text-anchor="end" fill="#fff" font-size="17">4</text>
+<text x="866" y="487" text-anchor="end" fill="#fff" font-size="17">3</text>
+<text x="720" y="512" text-anchor="middle" fill="#fff" font-size="17">2</text>
+<text x="40" y="680" text-anchor="start" fill="#c9c2bb" font-size="17">Not drawn: diode 1N4148 across optocoupler pins 1 and 2, ring to pin 1. Pin 9 goes only to the optocoupler, not to body ground.</text>
+<rect x="581" y="420" width="28" height="20" fill="#0b0b0b"/><line x1="595" y1="420" x2="595" y2="440" stroke="#8fa3b0" stroke-width="5"/><path d="M581 430 A14 14 0 0 1 609 430" fill="none" stroke="#ffd23f" stroke-width="5"/><rect x="916" y="420" width="28" height="20" fill="#0b0b0b"/><line x1="930" y1="420" x2="930" y2="440" stroke="#8fa3b0" stroke-width="5"/><path d="M916 430 A14 14 0 0 1 944 430" fill="none" stroke="#5fe08a" stroke-width="5"/><rect x="916" y="470" width="28" height="20" fill="#0b0b0b"/><line x1="930" y1="470" x2="930" y2="490" stroke="#8fa3b0" stroke-width="5"/><path d="M916 480 A14 14 0 0 1 944 480" fill="none" stroke="#8fa3b0" stroke-width="5"/><circle cx="370" cy="430" r="8" fill="#ffd23f"/><circle cx="595" cy="600" r="8" fill="#8fa3b0"/><circle cx="720" cy="600" r="8" fill="#8fa3b0"/><circle cx="930" cy="600" r="8" fill="#8fa3b0"/><text x="40" y="655" fill="#c9c2bb" font-size="17">Lines are connected only at the dots.</text></svg>

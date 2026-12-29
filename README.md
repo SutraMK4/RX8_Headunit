@@ -21,6 +21,8 @@ bash setup/install_pi.sh && sudo reboot
 bash setup/start.sh
 # Offline maps for the Map screen (once):
 bash setup/install_maps.sh
+# In the car: clean shutdown with the ignition, see docs/POWER_PLAN.md
+bash setup/install_ignition.sh
 ```
 
 Settings are saved to `~/.rx8_headunit/config.json` (on Windows:
