@@ -61,18 +61,23 @@ class MainWindow(QMainWindow):
 
         # ── Screens ────────────────────────────────────────────────
         self.screens = {}
-        if self.layout_version in ("v2", "v3"):
+        if self.layout_version == "v2":
             from screens.home_screen_v2 import HomeScreenV2 as home_cls
         else:
             home_cls = HomeScreen
-        gauge_cls = GaugeScreen
+        gauge_cls, map_cls = GaugeScreen, NavigationScreen
+        audio_cls, settings_cls = AudioScreen, SettingsScreen
         if self.layout_version == "v3":
+            from screens.console_audio import ConsoleAudioScreen as audio_cls
+            from screens.console_home import ConsoleHomeScreen as home_cls
+            from screens.console_map import ConsoleMapScreen as map_cls
             from screens.console_screen import ConsoleGaugeScreen as gauge_cls
+            from screens.console_settings import ConsoleSettingsScreen as settings_cls
         for name, cls in (("home",       home_cls),
                           ("gauges",     gauge_cls),
-                          ("navigation", NavigationScreen),
-                          ("audio",      AudioScreen),
-                          ("settings",   SettingsScreen)):
+                          ("navigation", map_cls),
+                          ("audio",      audio_cls),
+                          ("settings",   settings_cls)):
             with timed(f"startup.screen.{name}", slow_ms=None):
                 self._add_screen(name, cls(state, self))
         self._debug_panel = None

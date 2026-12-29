@@ -19,6 +19,8 @@ py main.py
 bash setup/install_pi.sh && sudo reboot
 # After that it starts by itself. By hand, on the Pi desktop:
 bash setup/start.sh
+# Offline maps for the Map screen (once):
+bash setup/install_maps.sh
 ```
 
 Settings are saved to `~/.rx8_headunit/config.json` (on Windows:
@@ -130,7 +132,7 @@ Three UI layouts exist side by side:
 |---|---|
 | `v1` | Original layout (default) |
 | `v2` | "Night drive", implemented from Figma: new home screen and bottom bar |
-| `v3` | "Ops console": new gauge screen and bottom bar; home screen from v2 |
+| `v3` | "Ops console": complete: home, gauges, map, audio, settings |
 
 Switch in **Settings → Display → Layout**, press Save, restart. Or for one run:
 

@@ -109,9 +109,13 @@ samples/                small CSV recorded from ELM327-emulator
 - Layout is chosen at start: config `display.layout` ("v1" default, "v2", "v3") or
   `py main.py --layout v2`. `MainWindow` picks `HomeScreenV2` + `NavBarV2`
   for v2; other screens are still v1.
-- v3 "Ops console" (`screens/console_screen.py`) is the direction Roger chose
-  (Dec 2026). Gauges and bottom bar are done; Home is still v2, Map, Audio
-  and Settings are v1. Limits come from `GAUGE_CONFIGS`.
+- v3 "Ops console" is the direction Roger chose (Dec 2026), all five screens:
+  `console_screen.py` (gauges, bottom bar), `console_home.py`, `console_map.py`,
+  `console_audio.py`, `console_settings.py`, shared parts in
+  `console_widgets.py`. Map and settings inherit their logic from the v1
+  screens, so change behaviour there. Gauge limits come from `GAUGE_CONFIGS`.
+  Controls without a function (map search, RECALC, NORTH, playback,
+  brightness, timeout, ...) are left out until something is behind them.
 - Pi setup: `setup/install_pi.sh` (once), `setup/start.sh` (autostart).
 - Figma source: file `CBKo9oyYbDV1pKuGCFEcy5`, frame `2:2` "RX-8 · Night
   drive startup" (1440 × 960). Roger is on Figma Starter with a View seat:
