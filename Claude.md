@@ -24,7 +24,7 @@ Touring** (yellow, 6-port 238 hp, 6-speed manual) with a Raspberry Pi 5 and a
 7" touchscreen:
 
 - Live OBD-II gauges
-- Android Auto (OpenDash) as the main nav and audio source when the phone
+- Android Auto (LIVI) as the main nav and audio source when the phone
   (Android) is connected
 - Offline navigation fallback: Organic Maps, Switzerland map
 - Audio/source UI and settings
@@ -68,9 +68,10 @@ The ELM chip is powered by the car's OBD socket, not USB.
 |---|---|
 | UI | Python 3 + PyQt5 |
 | OBD | python-obd (`obd.Async`) via `core/data_sources.py` |
-| Android Auto | OpenDash (openDsh/dash), built from source |
-| Offline nav | Organic Maps launched as a subprocess |
-| GPS | gpsd + gpsd-py3 |
+| Android Auto | LIVI (f-io/LIVI), AppImage, `setup/install_android_auto.sh`. Not OpenDash: old, built from source |
+| Offline nav | Organic Maps (Flatpak) launched as a subprocess |
+| Switching | `core/external_app.py`: wlrctl + edge tab. Programs keep running in the background |
+| GPS | gpsd + gpsd-py3; Organic Maps gets it through `rx8-nmea.service` and geoclue (`setup/install_gps.sh`) |
 | Config | JSON at `~/.rx8_headunit/config.json` |
 | GPIO | gpiozero (tilt, ignition sense — not written yet) |
 
@@ -228,10 +229,10 @@ samples/                small CSV recorded from ELM327-emulator
 4. **Display config.** Legacy `hdmi_group/hdmi_mode/hdmi_cvt` is probably
    ignored on Pi 5 Bookworm; likely `video=HDMI-A-1:1024x600@60` in
    `cmdline.txt`. Check the Waveshare model's own instructions.
-5. **OpenDash build** on Pi 5 / Bookworm: follow current upstream docs.
-6. **Organic Maps on Linux arm64**: confirm a build exists (AppImage vs
-   Flatpak). `_find_organic_maps()` already checks native, AppImage, Flatpak;
-   the download URL in `navigation_screen.py` is a guess.
+5. **LIVI on the Pi**: installer and window switching written, not yet tried
+   on the Pi. Start wired; wireless Android Auto takes over the Pi's Wi-Fi.
+6. **Organic Maps position**: gpsd -> geoclue checked on a PC with simulated
+   GPS; geoclue -> Organic Maps (desktop portal) not yet tried on the Pi.
 7. **Serial port naming.** Use `/dev/serial/by-id/` or udev rules for the
    OBDLink SX and GPS, never "ttyUSB0 comes first".
 8. **RX-8 factory GPS antenna connector**: unverified, ignore until the puck
@@ -265,7 +266,7 @@ graceful shutdown on ignition-off.
 **Phase 3 — procurement.** Resolve backlog items 1–3 first, then order.
 
 **Phase 4 — bench bring-up on the Pi.** Bookworm 64-bit on the SSD, display
-config, gpsd, OBDLink, Organic Maps, OpenDash.
+config, gpsd, OBDLink, Organic Maps, LIVI.
 
 **Phase 5 — car install.** Fuse tap and power, ignition sense, SWC
 interface, tilt motor, GPS placement, Bose harness, mounting.

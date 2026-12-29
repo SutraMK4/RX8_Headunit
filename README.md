@@ -2,7 +2,7 @@
 
 PyQt5 head unit for a 2004 Mazda RX-8, running on a Raspberry Pi 5 with a
 7" 1024×600 touchscreen. Live OBD gauges, offline navigation (Organic Maps)
-as a fallback, Android Auto via OpenDash, audio and settings screens.
+as a fallback, Android Auto via LIVI, audio and settings screens.
 
 ## Run
 
@@ -21,6 +21,10 @@ bash setup/install_pi.sh && sudo reboot
 bash setup/start.sh
 # Offline maps for the Map screen (once):
 bash setup/install_maps.sh
+# USB GPS receiver (plug it in first):
+bash setup/install_gps.sh
+# Android Auto (LIVI), then reboot:
+bash setup/install_android_auto.sh
 # In the car: clean shutdown with the ignition, see docs/POWER_PLAN.md
 bash setup/install_ignition.sh
 ```
@@ -43,6 +47,7 @@ core/
   oil_sensors.py             Oil temperature + pressure senders via ADS1115
   event_store.py             SQLite history of distinct events, sessions, metrics
   gps.py                     gpsd reader in a background thread
+  external_app.py            Runs Android Auto / Organic Maps, tab to come back
   theme.py                   All colours, fonts, sizes — edit here for design
 screens/
   main_window.py             Root window + bottom nav bar

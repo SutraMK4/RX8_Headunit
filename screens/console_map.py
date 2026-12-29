@@ -1,92 +1,27 @@
 """
 screens/console_map.py
 ----------------------
-Layout v3 map screen. All behaviour (finding, starting and stopping Organic
-Maps, the gpsd poller) comes from screens/navigation_screen.py; this file
-only draws it. Controls that never did anything (search, RECALC, NORTH)
-are left out until they have a function.
+Layout v3 map screen: GPS on the left, Android Auto and Organic Maps on the
+right. Starting them and coming back: core/external_app.py. The gpsd poller
+comes from screens/navigation_screen.py.
 """
 
-import subprocess
+import os
 
 from PyQt5.QtCore import Qt
+from PyQt5.QtWidgets import QApplication
 
-from screens.console_widgets import (AMBER, BLACK, GREEN, GREY, WHITE, Button, ConsolePage,
-                                     design_painter, fill, frame, header, text)
-from screens.navigation_screen import MapPlaceholder, NavigationScreen
+from core.external_app import ExternalApp, ExternalApps
+from screens.console_widgets import (AMBER, GREEN, GREY, WHITE, Button, ConsolePage, fill, frame,
+                                     header, text)
+from screens.navigation_screen import NavigationScreen, _find_organic_maps
 
-FLATPAK_ID = "app.organicmaps.desktop"
+LIVI = os.path.expanduser("~/LIVI/LIVI.AppImage")
+OM_ID = "app.organicmaps.desktop"
 
-class MapPanel(MapPlaceholder):
-    """The Organic Maps control with its three states drawn console style."""
 
-    def __init__(self):
-        self.mode = "launch"
-        self.design = (518, 452)
-        self.button = None
-        super().__init__()
-        self.button = Button("START MAP", GREEN, solid=True, px=48)
-        self.button.setParent(self)
-        self.button.triggered.connect(self._press)
-        self._set("launch")
-
-    def _set(self, mode):
-        self.mode = mode
-        if self.button is not None:
-            label, colour = {"launch": ("START MAP", GREEN),
-                             "active": ("CLOSE MAP", AMBER),
-                             "missing": ("CHECK AGAIN", AMBER)}[mode]
-            self.button.setText(label)
-            self.button.colour = colour
-            self.button.update()
-        self.update()
-
-    def _show_launch(self):
-        self._set("launch")
-
-    def _show_active(self):
-        self._set("active")
-
-    def _show_not_found(self):
-        self._set("missing")
-
-    def _press(self):
-        {"launch": self.launch_navigation, "active": self.return_to_head_unit,
-         "missing": self._retry_find}[self.mode]()
-
-    def return_to_head_unit(self):
-        # Ending the "flatpak run" wrapper may leave the app itself open
-        if self._proc is not None and self._cmd and self._cmd[0] == "flatpak":
-            try:
-                subprocess.run(["flatpak", "kill", FLATPAK_ID], timeout=3)
-            except Exception:
-                pass
-        super().return_to_head_unit()
-
-    def resizeEvent(self, event):
-        super().resizeEvent(event)
-        if self.button is not None:
-            sx, sy = self.width() / 518, self.height() / 452
-            self.button.design = (478, 100)
-            self.button.setGeometry(round(20 * sx), round(332 * sy), round(478 * sx), round(100 * sy))
-
-    def paintEvent(self, _event):
-        p, w, h = design_painter(self)
-        fill(p, 0, 0, w, h, BLACK)
-        frame(p, 0, 0, w, h, AMBER)
-        text(p, (20, 12, 300, 40), "ORGANIC MAPS", 32, AMBER)
-        title, colour, note = {
-            "launch": ("READY", WHITE, "Offline maps. Opens in front of the head unit."),
-            "active": ("RUNNING", GREEN, "The map is open in front of this screen."),
-            "missing": ("NOT INSTALLED", AMBER, ""),
-        }[self.mode]
-        text(p, (18, 54, w - 36, 100), title, 96, colour, bold=True)
-        if self.mode == "missing":
-            text(p, (20, 166, w - 40, 40), "In a terminal on the Pi, run once:", 30, WHITE)
-            text(p, (20, 212, w - 40, 40), "cd ~/RX8_Headunit", 32, AMBER)
-            text(p, (20, 254, w - 40, 40), "bash setup/install_maps.sh", 32, AMBER)
-        else:
-            text(p, (20, 170, w - 40, 40), note, 30, AMBER)
+def _find_livi():
+    return [LIVI] if os.access(LIVI, os.X_OK) else None
 
 
 class GpsState:
@@ -104,7 +39,38 @@ class GpsState:
 class ConsoleMapScreen(ConsolePage, NavigationScreen):
     def _build_ui(self):
         self._top_bar = GpsState(self.update)
-        self._map_area = self.place(MapPanel(), 494, 68, 518, 452)
+        self.external = ExternalApps(self.main_window)
+        self.rows = []
+        for i, (title, note, script, app) in enumerate((
+                ("ANDROID AUTO", "Plug in your phone", "install_android_auto.sh",
+                 ExternalApp("Android Auto", "dev.f-io.livi", _find_livi)),
+                ("ORGANIC MAPS", "Works without internet", "install_maps.sh",
+                 ExternalApp("Organic Maps", OM_ID, _find_organic_maps,
+                             kill=["flatpak", "kill", OM_ID])))):
+            self.external.add(app)
+            y = 68 + i * 231
+            opener = self.place(Button("OPEN", GREEN, solid=True, px=46), 514, y + 126, 310, 78)
+            closer = self.place(Button("CLOSE", px=36), 834, y + 126, 158, 78)
+            opener.triggered.connect(lambda a=app: self._open(a))
+            closer.triggered.connect(app.stop)
+            app.changed.connect(self._arrange)
+            self.rows.append((title, note, script, app, y, opener, closer))
+        QApplication.instance().aboutToQuit.connect(self.external.shutdown)
+        self._arrange()
+
+    def _open(self, app):
+        if app.installed:
+            self.external.open(app)
+        else:
+            app.look_again()
+
+    def _arrange(self):
+        for _, _, _, app, y, opener, closer in self.rows:
+            opener.setText("OPEN" if app.installed else "CHECK AGAIN")
+            opener.colour, opener.solid = (GREEN, True) if app.installed else (AMBER, False)
+            closer.setVisible(app.running)
+            opener.update()
+        self.update()
 
     def showEvent(self, event):
         super().showEvent(event)
@@ -132,3 +98,11 @@ class ConsoleMapScreen(ConsolePage, NavigationScreen):
         speed = "--" if not g.fix or g.speed is None else f"{g.speed:.0f}"
         text(p, (30, 366, 300, 140), speed, 170, WHITE, bold=True)
         text(p, (304, 446, 160, 50), "KM/H", 38, AMBER, Qt.AlignRight)
+
+        for title, note, script, app, y, _, _ in self.rows:
+            frame(p, 494, y, 518, 221, AMBER)
+            text(p, (514, y + 10, 340, 58), title, 52, WHITE, bold=True)
+            if app.running:
+                text(p, (792, y + 14, 200, 50), "RUNNING", 32, GREEN, Qt.AlignRight)
+            text(p, (514, y + 74, 478, 40),
+                 note if app.installed else f"To install: bash setup/{script}", 30, AMBER)
