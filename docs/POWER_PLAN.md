@@ -11,6 +11,7 @@ Status: designed, software tested with a simulated signal. Not yet wired in the 
 | Key on | ACC closes the main relay K1, the Pi boots |
 | A few seconds later | GPIO27 closes the hold relay K2, which keeps K1 closed |
 | Key off, 0 s | K2 keeps the power on. The Pi sees the signal disappear |
+| 2 s | The screen goes dark (the factory screen closes at key-out) |
 | 10 s | Still off: the Pi shuts down (engine cranking is shorter than 10 s) |
 | ~25 s | The Pi is off, GPIO27 drops, K2 and K1 open, the power is cut |
 

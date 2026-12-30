@@ -124,6 +124,12 @@ samples/                small CSV recorded from ELM327-emulator
   u-blox 7 with a 3D fix, tilt button works only with the key in. The GTA adapter runs
   as external changer (radio shows EX); a beep once per second in step with the radio's
   time counter = its data line leaking into the sound, not caused by the Pi.
+- The factory screen closes by itself when the key is taken out, so it moves on every
+  drive. The mount must allow the full travel: display thickness, plugs (HDMI and USB
+  stick out at the side), cable slack and bend radius. The Pi stays off the moving part.
+- Key off: `rx8-ignition` writes /run/rx8-ignition/state, `core/key_off.py` covers the
+  screen after 2 s and switches the display off with `wlopm`.
+- Clock: chrony takes the time from gpsd (`setup/install_clock.sh`).
 - OBD polling: `_Poller` in `core/data_sources.py` (RPM every second question, clone
   needs ~0.4 s each); one port user at a time (`_port_thread`); reconnects by itself.
 - Car radio: AUDIO > CAR RADIO pairs the GTA. Update: SETTINGS > SYSTEM > UPDATE

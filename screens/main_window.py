@@ -81,6 +81,8 @@ class MainWindow(QMainWindow):
             with timed(f"startup.screen.{name}", slow_ms=None):
                 self._add_screen(name, cls(state, self))
         self._debug_panel = None
+        from core.key_off import KeyOffCover
+        self.key_off = KeyOffCover()
 
         # ── Boot to configured default screen ──────────────────────
         start = state.config.get("startup", {}).get("default_screen", "home")

@@ -9,6 +9,7 @@ APP="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 [ "$(id -u)" -ne 0 ] || { echo "Run this without sudo."; exit 1; }
 
 sudo apt-get install -y python3-gpiozero python3-lgpio
+sudo apt-get install -y wlopm || echo "wlopm not available: the screen goes black, its light may stay on"
 
 sudo systemctl stop rx8-ignition 2>/dev/null || true
 if ! /usr/bin/python3 "$APP/setup/ignition.py" --check; then
@@ -24,6 +25,7 @@ sudo tee /etc/systemd/system/rx8-ignition.service > /dev/null <<'EOF'
 Description=RX-8: clean shutdown when the ignition is off
 
 [Service]
+RuntimeDirectory=rx8-ignition
 ExecStart=/usr/bin/python3 -u /usr/local/sbin/rx8-ignition
 Restart=always
 RestartSec=2

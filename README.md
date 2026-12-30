@@ -23,6 +23,8 @@ bash setup/start.sh
 bash setup/install_maps.sh
 # USB GPS receiver (plug it in first):
 bash setup/install_gps.sh
+# Clock set from the GPS (no internet in the car):
+bash setup/install_clock.sh
 # Android Auto (LIVI), then reboot:
 bash setup/install_android_auto.sh
 # In the car: clean shutdown with the ignition, see docs/POWER_PLAN.md
@@ -48,6 +50,7 @@ core/
   event_store.py             SQLite history of distinct events, sessions, metrics
   gps.py                     gpsd reader in a background thread
   external_app.py            Runs Android Auto / Organic Maps, tab to come back
+  key_off.py                 Black screen as soon as the key is off
   bt_audio.py                Phone -> Pi -> car radio (GTA adapter) over Bluetooth
   theme.py                   All colours, fonts, sizes — edit here for design
 screens/

@@ -28,6 +28,7 @@ GRACE = 10          # s "off" before shutting down: bridges engine cranking
 BOOT_GRACE = 300    # s when it was off since boot: leaves time to fix a wiring fault
 WAKE_AFTER = 40     # s; must be longer than the shutdown takes (~15 s)
 WAKEALARM = "/sys/class/rtc/rtc0/wakealarm"
+STATE_FILE = "/run/rx8-ignition/state"      # read by core/key_off.py: screen dark at key off
 
 
 class Watcher:
@@ -59,6 +60,14 @@ def set_wake_alarm(path=WAKEALARM):
         print(f"wake alarm not set: {e}", flush=True)
 
 
+def write_state(on, path=STATE_FILE):
+    try:
+        with open(path, "w") as f:
+            f.write("on" if on else "off")
+    except OSError as e:
+        print(f"state not written: {e}", flush=True)
+
+
 def hold_power():
     """pinctrl only writes the pin and does not reserve it, so the pin keeps its
     level when this service is stopped during the shutdown."""
@@ -88,6 +97,8 @@ def main():
         if on != last:
             print("ignition", "ON" if on else "OFF", flush=True)
             last = on
+            if not args.test and (on or watcher.seen_on):
+                write_state(on)
         if watcher.update(on, time.monotonic()) and not args.test:
             print("shutting down", flush=True)
             # Off since boot = nobody is there: no alarm, or it would restart for ever
