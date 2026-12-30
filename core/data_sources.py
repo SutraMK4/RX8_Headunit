@@ -169,14 +169,36 @@ class SimulatedSource(DataSource):
 # ──────────────────────────────────────────────────────────────────
 #  Live OBD (python-obd)
 # ──────────────────────────────────────────────────────────────────
+# python-obd cannot be interrupted while it connects, and Linux lets several
+# connections open the same port, where they steal each other's answers. So
+# everything that touches the port runs one after the other, in this order.
+_last_port_thread = None
+
+
+def _port_thread(job, name):
+    global _last_port_thread
+    previous = _last_port_thread
+
+    def run():
+        if previous is not None:
+            previous.join()
+        job()
+
+    _last_port_thread = threading.Thread(target=run, name=name, daemon=True)
+    _last_port_thread.start()
+    return _last_port_thread
+
+
 class _ConnectWorker(QObject):
     """
     Opens the obd.Async connection off the UI thread (can take ~30 s).
     Runs in a daemon thread: if the user switches source or quits while it
     is still connecting, it is simply abandoned and never delays shutdown.
+    The next connection waits until the abandoned one is done with the port.
     The result comes back to the UI thread through the queued `done` signal.
     """
     done = pyqtSignal(object, str)   # (connection or None, error message)
+    WAKE_TRIES = 5                   # x 2 s
 
     def __init__(self, port, baudrate, fast, timeout):
         super().__init__()
@@ -188,8 +210,7 @@ class _ConnectWorker(QObject):
         self._thread = None
 
     def start(self):
-        self._thread = threading.Thread(target=self.run, name="obd-connect", daemon=True)
-        self._thread.start()
+        self._thread = _port_thread(self.run, "obd-connect")
 
     def is_running(self):
         return self._thread is not None and self._thread.is_alive()
@@ -202,7 +223,28 @@ class _ConnectWorker(QObject):
         except TypeError:
             pass
 
+    def _awake(self):
+        """Ask the adapter for a sign of life before python-obd takes over:
+        python-obd needs about a minute to give up on a silent one, and cheap
+        clones often miss the first command. True when it answered."""
+        import serial
+        with serial.Serial(self.port, self.baudrate, timeout=0.2) as port:
+            for _ in range(self.WAKE_TRIES):
+                port.reset_input_buffer()
+                port.write(b"ATZ\r")
+                answer, end = b"", time.monotonic() + 2
+                while time.monotonic() < end:
+                    if self.cancelled:
+                        return False
+                    answer += port.read(64)
+                    if b">" in answer:
+                        return True
+                log.warning("OBD adapter silent, got %r", answer)
+        return False
+
     def run(self):
+        if self.cancelled:
+            return
         try:
             import obd
         except ImportError:
@@ -212,6 +254,9 @@ class _ConnectWorker(QObject):
         log.info("OBD connect: port=%s baudrate=%s fast=%s timeout=%s",
                  self.port or "auto", self.baudrate or "auto", self.fast, self.timeout)
         try:
+            if self.port and self.baudrate and "://" not in self.port and not self._awake():
+                self.done.emit(None, "adapter does not answer: replug both ends, OBD side first")
+                return
             with timed("obd.connect", slow_ms=None):
                 conn = obd.Async(portstr=self.port, baudrate=self.baudrate,
                                  fast=self.fast, timeout=self.timeout)
@@ -250,15 +295,81 @@ def _to_float(value):
         return None
 
 
+class _Poller:
+    """
+    Asks the car for one value after the other, in its own thread. A cheap
+    clone needs about 0.4 s per question, so the order matters: RPM is every
+    second question, and slow-moving temperatures are asked every 5 s.
+    """
+    FAST = ("RPM",)
+    SLOW = ("COOLANT_TEMP", "OIL_TEMP")
+    SLOW_EVERY = 5.0                # s
+    KEEP = 3.0                      # s a value stays valid when answers go missing
+
+    def __init__(self, conn, cmds):
+        self._conn, self._cmds = conn, cmds
+        self._values = {}           # key -> (value, time)
+        self._running = True
+        self.last_answer = time.monotonic()
+        self._thread = threading.Thread(target=self._run, name="obd-poll", daemon=True)
+        self._thread.start()
+
+    def order(self):
+        fast = [k for k in self._cmds if k in self.FAST]
+        slow = [k for k in self._cmds if k in self.SLOW]
+        rest = [k for k in self._cmds if k not in self.FAST + self.SLOW]
+        next_slow, n = 0.0, 0
+        while True:
+            yield from fast
+            if slow and time.monotonic() >= next_slow:
+                yield from slow
+                next_slow = time.monotonic() + self.SLOW_EVERY
+            elif rest:
+                yield rest[n % len(rest)]
+                n += 1
+            elif not fast:
+                yield None                          # nothing due yet
+
+    def _run(self):
+        import obd
+        for key in self.order():
+            if not self._running or self._conn.status() != obd.OBDStatus.CAR_CONNECTED:
+                return
+            if key is None:
+                time.sleep(0.1)
+                continue
+            try:
+                # OBD.query asks the car; Async.query would only read its cache
+                r = obd.OBD.query(self._conn, self._cmds[key], force=True)
+            except Exception as e:
+                record_error("obd.poll", e)
+                time.sleep(0.5)
+                continue
+            if not r.is_null():
+                self.last_answer = time.monotonic()
+                self._values[key] = (_to_float(r.value), self.last_answer)
+
+    def value(self, key):
+        """None when there is no recent answer: a frozen number is worse than none."""
+        value, when = self._values.get(key, (None, 0))
+        keep = self.KEEP + (self.SLOW_EVERY * 2 if key in self.SLOW else 0)
+        return value if time.monotonic() - when <= keep else None
+
+    def stop(self):
+        self._running = False
+        self._thread.join()
+
+
 class LiveSource(DataSource):
     """
-    Real car. Uses obd.Async: each supported value is registered with
-    watch() before start(), after which query() returns the latest cached
-    reading without blocking the UI. (Querying an un-watched command on an
-    Async connection returns an empty response; that was the old bug.)
+    Real car. The connection is opened in the background (_ConnectWorker),
+    then _Poller asks for the values and the UI timer only reads its results.
+    After an error it tries again by itself.
     """
     kind = "live"
     POLL_MS = 100
+    RETRY_MS = 5000
+    SILENT_AFTER = 15               # s without any answer = connection lost
 
     def __init__(self, keys=DEFAULT_KEYS, port=None, baudrate=None,
                  fast=False, timeout=30, parent=None):
@@ -268,6 +379,7 @@ class LiveSource(DataSource):
         self.fast = fast            # False is more reliable on the RX-8
         self.timeout = timeout
         self._conn = None
+        self._poller = None
         self._cmds = {}             # key -> obd command
         self._worker = None
         self._stopped = False
@@ -276,6 +388,10 @@ class LiveSource(DataSource):
         self._poll = QTimer(self)
         self._poll.setInterval(self.POLL_MS)
         self._poll.timeout.connect(self._read)
+        self._retry = QTimer(self)
+        self._retry.setSingleShot(True)
+        self._retry.setInterval(self.RETRY_MS)
+        self._retry.timeout.connect(self.start)
 
     # ── lifecycle ──────────────────────────────────────────────────
     def start(self):
@@ -290,6 +406,7 @@ class LiveSource(DataSource):
     def stop(self):
         self._stopped = True
         self._poll.stop()
+        self._retry.stop()
         if self._worker is not None and self._worker.is_running():
             self._worker.cancel()
         self._worker = None
@@ -298,22 +415,31 @@ class LiveSource(DataSource):
         super().stop()
 
 
-    def _close(self):
+    def _close(self, lost=False):
         """Close in a background thread: python-obd's stop() joins its worker
         and the port close can take ~0.5 s, which would freeze the UI."""
         conn, self._conn = self._conn, None
+        poller, self._poller = self._poller, None
         if conn is None:
             return
 
         def close():
             try:
                 with timed("obd.close", slow_ms=None):
-                    conn.stop()
+                    if lost:
+                        # python-obd would wait 10 s for each missing answer:
+                        # take the port away, so it gives up at once
+                        port = getattr(conn.interface, "_ELM327__port", None)
+                        if port is not None:
+                            port.cancel_read()
+                            port.close()
+                    if poller is not None:
+                        poller.stop()
                     conn.close()
             except Exception as e:
                 record_error("obd.close", e, level=logging.WARNING)
 
-        threading.Thread(target=close, name="obd-close", daemon=True).start()
+        _port_thread(close, "obd-close")
 
     # ── connection result ──────────────────────────────────────────
     def _on_connected(self, conn, error):
@@ -325,6 +451,7 @@ class LiveSource(DataSource):
         if conn is None:
             self._set_status(STATUS_ERROR, error)
             self._emit_all_none()
+            self._retry.start()
             return
 
         import obd
@@ -336,13 +463,11 @@ class LiveSource(DataSource):
                 continue
             cmd = obd.commands[key]
             if conn.supports(cmd):
-                conn.watch(cmd)
                 self._cmds[key] = cmd
                 self.supported.add(key)
         self._all_commands = sorted(c.name for c in conn.supported_commands)
 
-        with timed("obd.start_watch"):
-            conn.start()
+        self._poller = _Poller(conn, dict(self._cmds))
         self._poll.start()
         missing = [k for k in self.keys if k not in self.supported]
         detail = f"{conn.protocol_name()} · {len(self.supported)}/{len(self.keys)} values"
@@ -353,28 +478,21 @@ class LiveSource(DataSource):
     def supported_command_names(self):
         return list(self._all_commands)
 
-    # ── polling (non-blocking, reads Async cache) ──────────────────
+    # ── polling (non-blocking) ─────────────────────────────────────
     def _read(self):
         if self._conn is None:
             return
         import obd
-        if self._conn.status() != obd.OBDStatus.CAR_CONNECTED:
+        silent = time.monotonic() - self._poller.last_answer > self.SILENT_AFTER
+        if silent or self._conn.status() != obd.OBDStatus.CAR_CONNECTED:
             self._poll.stop()
-            self._close()
+            self._close(lost=True)
             self._set_status(STATUS_ERROR, "connection lost")
             self._emit_all_none()
+            self._retry.start()
             return
 
-        values = {}
-        with timed("obd.read_cache"):
-            for key in self.keys:
-                cmd = self._cmds.get(key)
-                if cmd is None:
-                    values[key] = None
-                    continue
-                r = self._conn.query(cmd)
-                values[key] = None if r.is_null() else _to_float(r.value)
-        self.values_updated.emit(values)
+        self.values_updated.emit({k: self._poller.value(k) for k in self.keys})
 
 
 class EmulatorSource(LiveSource):

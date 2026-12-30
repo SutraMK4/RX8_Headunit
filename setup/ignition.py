@@ -9,6 +9,11 @@ when the head unit has crashed. Wiring and timing: docs/POWER_PLAN.md
 Signal: an optocoupler pulls GPIO17 (pin 11) to GND while the ignition is on.
 A broken wire therefore reads as "off".
 
+Power: GPIO27 (pin 13) stays high for as long as the Pi runs and keeps the
+hold relay closed. Once the Pi is fully off the pin drops, the relays open and
+the power is cut. config.txt sets the pin early in the boot; this service sets
+it again. Nothing here ever switches it off: the finished shutdown does.
+
     python3 setup/ignition.py --test      only show the signal, never shut down
 """
 
@@ -18,9 +23,10 @@ import subprocess
 import time
 
 PIN = 17
+HOLD_PIN = 27
 GRACE = 10          # s "off" before shutting down: bridges engine cranking
 BOOT_GRACE = 300    # s when it was off since boot: leaves time to fix a wiring fault
-WAKE_AFTER = 75     # s; must be longer than the delay relay (60 s)
+WAKE_AFTER = 40     # s; must be longer than the shutdown takes (~15 s)
 WAKEALARM = "/sys/class/rtc/rtc0/wakealarm"
 
 
@@ -42,15 +48,24 @@ class Watcher:
 
 
 def set_wake_alarm(path=WAKEALARM):
-    """Ignition back on before the relay has cut the power? Then the power
-    never goes away and nothing would start the Pi again. This alarm does. In
-    the normal case the relay cuts first and the alarm is lost with it."""
+    """Ignition back on during the shutdown? Then the key keeps the main relay
+    closed, the power never goes away and nothing would start the Pi again. This
+    alarm does. Normally the power is cut and the alarm is lost with it."""
     try:
         for value in ("0", f"+{WAKE_AFTER}"):
             with open(path, "w") as f:
                 f.write(value)
     except OSError as e:
         print(f"wake alarm not set: {e}", flush=True)
+
+
+def hold_power():
+    """pinctrl only writes the pin and does not reserve it, so the pin keeps its
+    level when this service is stopped during the shutdown."""
+    try:
+        subprocess.run(["pinctrl", "set", str(HOLD_PIN), "op", "dh"], check=True, timeout=5)
+    except (OSError, subprocess.SubprocessError) as e:
+        print(f"hold pin not set: {e}", flush=True)
 
 
 def main():
@@ -65,6 +80,8 @@ def main():
         time.sleep(0.2)
         raise SystemExit(0 if signal.is_active else 1)
 
+    if not args.test:
+        hold_power()
     watcher, last = Watcher(time.monotonic()), None
     while True:
         on = bool(signal.is_active)

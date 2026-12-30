@@ -45,7 +45,7 @@ Touring** (yellow, 6-port 238 hp, 6-speed manual) with a Raspberry Pi 5 and a
 | Pi power | 12V→5V 5 A buck, USB-C | **Product not chosen**, see backlog |
 | Audio | Metra 70-7552 Bose retention harness | |
 | Steering controls | PAC SWI-RC | **Approach unverified**, see backlog |
-| Tilt motor | Factory mechanism + L298N | Current draw / end stops unmeasured |
+| Tilt motor | Factory mechanism, buttons and factory screen board stay | No L298N, no Pi wiring (29 Dec 2026: works from the dash buttons). To test: still moves with the nav computer unplugged? |
 
 Power: one ignition-switched 12V tap (add-a-fuse) feeding two separate buck
 converters, one for the Pi, one for the hub. Data: HDMI to screen, screen
@@ -73,7 +73,7 @@ The ELM chip is powered by the car's OBD socket, not USB.
 | Switching | `core/external_app.py`: wlrctl + edge tab. Programs keep running in the background |
 | GPS | gpsd + gpsd-py3; Organic Maps gets it through `rx8-nmea.service` and geoclue (`setup/install_gps.sh`) |
 | Config | JSON at `~/.rx8_headunit/config.json` |
-| GPIO | gpiozero (tilt, ignition sense — not written yet) |
+| GPIO | ignition sense: `setup/ignition.py`. Tilt: not on the Pi |
 
 ### Dev environment
 
@@ -120,8 +120,17 @@ samples/                small CSV recorded from ELM327-emulator
   it through busctl, wpctl and bluetoothctl.
   Controls without a function (map search, RECALC, NORTH, playback,
   brightness, timeout, ...) are left out until something is behind them.
+- Car test 30 Dec 2026: OBD live through the clone (`usb-Jieli...`, 38400), GPS is a
+  u-blox 7 with a 3D fix, tilt button works only with the key in. The GTA adapter runs
+  as external changer (radio shows EX); a beep once per second in step with the radio's
+  time counter = its data line leaking into the sound, not caused by the Pi.
+- OBD polling: `_Poller` in `core/data_sources.py` (RPM every second question, clone
+  needs ~0.4 s each); one port user at a time (`_port_thread`); reconnects by itself.
+- Car radio: AUDIO > CAR RADIO pairs the GTA. Update: SETTINGS > SYSTEM > UPDATE
+  runs `setup/update.sh` (fast-forward only) and `setup/restart.sh`.
 - Ignition shutdown: `setup/ignition.py` as system service `rx8-ignition`, GPIO17,
-  60 s delay relay, plan in `docs/POWER_PLAN.md`.
+  the Pi holds its own power on through GPIO27 and a hold relay (no timer relay),
+  plan in `docs/POWER_PLAN.md`.
 - Pi setup: `setup/install_pi.sh` (once), `setup/start.sh` (autostart).
 - Figma source: file `CBKo9oyYbDV1pKuGCFEcy5`, frame `2:2` "RX-8 · Night
   drive startup" (1440 × 960). Roger is on Figma Starter with a View seat:

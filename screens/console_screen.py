@@ -11,7 +11,7 @@ both layouts). Oil pressure has no alarm limit yet, so its block says
 "NO ALARM SET" and never claims to be normal.
 """
 
-from PyQt5.QtCore import Qt, QRectF, QSize
+from PyQt5.QtCore import Qt, QRectF, QSize, QTimer
 from PyQt5.QtGui import QColor, QPainter
 from PyQt5.QtWidgets import QAbstractButton, QHBoxLayout, QSizePolicy, QWidget
 
@@ -26,6 +26,7 @@ CFG = {c["key"]: c for c in GAUGE_CONFIGS}
 CHANNELS = (("OIL_PRESSURE", "Oil pressure"),
             ("OIL_TEMP", "Oil temp"),
             ("COOLANT_TEMP", "Coolant"))
+CONSOLE_KEYS = ("RPM", "SPEED", *(k for k, _ in CHANNELS))      # all this layout shows
 NO_LIMIT = {"OIL_PRESSURE"}         # remove once a low-pressure limit exists
 
 
@@ -49,6 +50,11 @@ class ConsoleGaugeScreen(QWidget):
         self.state = state
         self._values = {}
         self._kind, self._status = "", "idle"
+        # OBD delivers a new rpm only every 0.5-1 s: glide there, do not jump
+        self._rpm = None
+        self._glide = QTimer(self)
+        self._glide.setInterval(40)
+        self._glide.timeout.connect(self._glide_step)
         # Channels fed by their own senders stay valid when OBD drops out
         self._own_keys = set(getattr(state.data, "_oil_keys", ()) or ())
         if state.data is not None:
@@ -58,6 +64,20 @@ class ConsoleGaugeScreen(QWidget):
     # ── data ───────────────────────────────────────────────────────
     def on_values(self, values):
         self._values = values
+        target = values.get("RPM")
+        if target is None or self._rpm is None:
+            self._rpm = target
+        elif target != self._rpm and self.isVisible():
+            self._glide.start()
+        self.update()
+
+    def _glide_step(self):
+        target = self._values.get("RPM")
+        if target is None or not self.isVisible() or abs(target - self._rpm) < 8:
+            self._rpm = target
+            self._glide.stop()
+        else:
+            self._rpm += (target - self._rpm) * 0.25
         self.update()
 
     def on_status(self, kind, status, _detail):
@@ -111,7 +131,9 @@ class ConsoleGaugeScreen(QWidget):
     def _paint_engine(self, p):
         frame(p, 12, 68, 472, 452, AMBER)
         cfg, rpm = CFG["RPM"], self.value("RPM")
-        danger = rpm is not None and rpm >= cfg["danger"]
+        danger = rpm is not None and rpm >= cfg["danger"]      # the real value, not the glide
+        if rpm is not None and self._rpm is not None:
+            rpm = self._rpm
         text(p, (32, 78, 300, 36), "ENGINE SPEED", 32, AMBER)
         text(p, (304, 78, 160, 36), "RPM", 32, AMBER, Qt.AlignRight)
         # Rounded to 10 so the last digit does not flicker

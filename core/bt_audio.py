@@ -2,12 +2,13 @@
 core/bt_audio.py
 ----------------
 Phone audio on the Pi: the phone plays over Bluetooth to the Pi, and the Pi
-plays it on its current output (HDMI, then the display's headphone jack).
+plays it on its current output: the car radio's Bluetooth adapter when that is
+connected, otherwise HDMI and the display's headphone jack.
 
 PipeWire moves the sound by itself. This module only reads and controls it:
   - BlueZ over D-Bus through `busctl`  -> phones, song, play / pause / skip
   - WirePlumber through `wpctl`        -> volume and mute
-  - `bluetoothctl` in a pseudo terminal -> pairing a new phone
+  - `bluetoothctl` in a pseudo terminal -> pairing a phone or the car radio
 
 Everything slow runs in a background thread. The UI gets `changed` with a
 plain dict (see EMPTY). On a PC without these tools, available is False.
@@ -28,13 +29,17 @@ from core.diagnostics import record_error
 log = logging.getLogger("rx8.bt_audio")
 
 AUDIO_SOURCE_UUID = "0000110a"      # a device that can send music: a phone
+AUDIO_SINK_UUID = "0000110b"        # a device that can play music: the car radio adapter
+SEARCH_SECONDS = 30
+PINS = ("0000", "1234")             # usual defaults of adapters that want a PIN
 SINK = "@DEFAULT_AUDIO_SINK@"
 PAIRING_SECONDS = 120
 RECONNECT_SECONDS = 120             # after start, look for a known phone this long
 RECONNECT_EVERY = 15
 
 EMPTY = {"available": False, "bluetooth": False, "name": "", "phones": [], "player": None,
-         "volume": None, "muted": False, "pairing": 0, "code": "", "busy": "", "message": ""}
+         "volume": None, "muted": False, "pairing": 0, "code": "", "busy": "", "message": "",
+         "radios": [], "radio": None, "searching": 0}
 
 
 def run(args, timeout=4):
@@ -84,6 +89,84 @@ def parse_objects(text):
     players.sort(key=lambda p: p["status"] != "playing")        # a playing one first
     phones.sort(key=lambda p: (not p["connected"], p["name"].lower()))
     return adapter, phones, players[0] if players else None
+
+
+def parse_radios(text):
+    """GetManagedObjects reply -> things that can play sound, paired or just found."""
+    try:
+        objects = unwrap(json.loads(text)["data"][0])
+    except (ValueError, KeyError, IndexError, TypeError):
+        return []
+    radios = []
+    for path, interfaces in objects.items():
+        d = interfaces.get("org.bluez.Device1")
+        if d is None or not d.get("Name"):
+            continue
+        uuids = [u.lower()[:8] for u in d.get("UUIDs", [])]
+        audio = (d.get("Class", 0) >> 8) & 0x1f == 4 or d.get("Icon", "").startswith("audio-")
+        if AUDIO_SINK_UUID in uuids or (audio and AUDIO_SOURCE_UUID not in uuids):
+            radios.append({"path": path, "address": d.get("Address", ""),
+                           "name": d.get("Alias") or d["Name"], "paired": d.get("Paired", False),
+                           "connected": d.get("Connected", False)})
+    radios.sort(key=lambda r: (not r["connected"], not r["paired"], r["name"].lower()))
+    return radios
+
+
+def sink_id(dump, address):
+    """PipeWire's number for a Bluetooth output, from `pw-dump`, or None."""
+    try:
+        for o in json.loads(dump):
+            props = (o.get("info") or {}).get("props") or {}
+            if (props.get("media.class") == "Audio/Sink"
+                    and props.get("api.bluez5.address", "").upper() == address.upper()):
+                return o["id"]
+    except (ValueError, TypeError, AttributeError):
+        pass
+    return None
+
+
+def pair_radio(address, timeout=40):
+    """Pair a device the user picked from the list. True when paired. The
+    adapter has no screen, so there is no code to compare."""
+    import os
+    import pty
+    import select
+    for pin in PINS:
+        fd, child = pty.openpty()
+        proc = subprocess.Popen(["bluetoothctl", "--agent", "KeyboardDisplay"],
+                                stdin=child, stdout=child, stderr=child, close_fds=True)
+        os.close(child)
+        buffer, asked, result, end = "", False, None, time.monotonic() + timeout
+        try:
+            for line in ("default-agent", f"pair {address}"):
+                time.sleep(0.4)
+                os.write(fd, (line + "\n").encode())
+            while result is None and time.monotonic() < end:
+                if not select.select([fd], [], [], 0.5)[0]:
+                    continue
+                buffer = (buffer + Pairing.ANSI.sub("", os.read(fd, 4096).decode(errors="replace")))[-2000:]
+                if "Pairing successful" in buffer or "AlreadyExists" in buffer:
+                    result = True
+                elif "Failed to pair" in buffer or "not available" in buffer:
+                    result = False
+                elif "Enter PIN code:" in buffer:
+                    buffer, asked = "", True
+                    os.write(fd, (pin + "\n").encode())
+                elif "(yes/no)" in buffer:
+                    buffer = ""
+                    os.write(fd, b"yes\n")
+        except OSError:
+            result = False
+        finally:
+            proc.terminate()
+            try:
+                proc.wait(2)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+            os.close(fd)
+        if result or not asked:                 # another PIN only helps when one was asked for
+            break
+    return bool(result)
 
 
 class Pairing:
@@ -171,7 +254,10 @@ class BluetoothAudio(QObject):
         self._pairing, self._known = None, set()
         self._link, self._link_name, self._link_quiet = None, "", False
         self._message, self._message_until = "", 0
-        self._reconnect_until = self._next_try = 0
+        self._reconnect_until = self._next_try = self._turn = 0
+        self._search, self._search_until = None, 0
+        self._pairing_radio, self._pair_result = "", None
+        self._routed = ""                   # address of the radio that already is the output
         self._thread = None
 
     # ── called from the UI ─────────────────────────────────────────
@@ -225,6 +311,15 @@ class BluetoothAudio(QObject):
         self._reconnect_until = 0
         self._do(self._device, path, "Disconnect")
 
+    def start_search(self):
+        self._do(self._open_search)
+
+    def stop_search(self):
+        self._do(self._close_search)
+
+    def connect_radio(self, radio):
+        self._do(self._use_radio, dict(radio))
+
     def start_pairing(self):
         self._reconnect_until = 0
         self._do(self._open_pairing)
@@ -246,9 +341,10 @@ class BluetoothAudio(QObject):
             except Exception as e:                      # never let the thread die
                 record_error("bt_audio.loop", e)
             if not self._jobs and self._volume is None:
-                busy = self._fast or self._pairing or self._link
+                busy = self._fast or self._pairing or self._link or self._pairing_radio
                 self._wake.wait(1 if busy else 5)
         self._close_pairing()
+        self._close_search()
         if self._link is not None:
             self._link.terminate()
 
@@ -269,7 +365,11 @@ class BluetoothAudio(QObject):
         connected = any(p["connected"] for p in phones)
         self._check_link()
         self._check_pairing(phones)
-        self._auto_reconnect(phones, connected)
+        radios = parse_radios(reply) if reply else []
+        radio = next((r for r in radios if r["connected"]), None)
+        self._check_radio(radio)
+        self._auto_reconnect([] if connected else phones,
+                             [] if radio else [r for r in radios if r["paired"]])
 
         volume, muted = None, False
         m = re.search(r"Volume:\s*([\d.]+)(.*)", run(["wpctl", "get-volume", SINK]) or "")
@@ -285,8 +385,10 @@ class BluetoothAudio(QObject):
             "name": adapter["name"] if adapter else "", "phones": phones,
             "player": player if connected else None, "volume": volume, "muted": muted,
             "pairing": pairing.left if pairing else 0, "code": pairing.code if pairing else "",
-            "busy": self._link_name if self._link and not self._link_quiet else "",
-            "message": self._message}
+            "busy": self._pairing_radio or (
+                self._link_name if self._link and not self._link_quiet else ""),
+            "message": self._message, "radios": radios, "radio": radio,
+            "searching": max(0, int(self._search_until - time.monotonic())) if self._search else 0}
         self.changed.emit(self.state)
 
     def _say(self, message):
@@ -317,14 +419,71 @@ class BluetoothAudio(QObject):
                 self._say(f"{self._link_name}: NOT REACHABLE")
             self._link = None
 
-    def _auto_reconnect(self, phones, connected):
-        now = time.monotonic()
-        if connected:
-            self._reconnect_until = 0
-        elif phones and now < self._reconnect_until and now >= self._next_try and not self._link:
-            phone = phones[int(now // RECONNECT_EVERY) % len(phones)]
+    def _auto_reconnect(self, phones, radios):
+        """phones, radios: the known ones that are missing. The radio goes first."""
+        now, missing = time.monotonic(), radios + phones
+        if missing and now < self._reconnect_until and now >= self._next_try and not self._link:
+            device = missing[self._turn % len(missing)]
+            self._turn += 1
             self._next_try = now + RECONNECT_EVERY
-            self._connect(phone["path"], phone["name"], True)
+            self._connect(device["path"], device["name"], True)
+
+    # ── car radio ──────────────────────────────────────────────────
+    def _open_search(self):
+        self._close_search()
+        self._message = ""
+        self._search = subprocess.Popen(
+            ["bluetoothctl", "--timeout", str(SEARCH_SECONDS), "scan", "on"],
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self._search_until = time.monotonic() + SEARCH_SECONDS
+
+    def _close_search(self):
+        if self._search is not None:
+            self._search.terminate()
+            try:
+                self._search.wait(2)
+            except subprocess.TimeoutExpired:
+                self._search.kill()
+            self._search = None
+
+    def _use_radio(self, radio):
+        if self._pairing_radio:
+            return
+        self._close_search()                    # searching disturbs pairing
+        if radio["paired"]:
+            self._connect(radio["path"], radio["name"], False)
+            return
+        self._pairing_radio = radio["name"]
+
+        def job():                              # takes up to 40 s: beside the loop
+            try:
+                ok = pair_radio(radio["address"])
+            except OSError as e:
+                record_error("bt_audio.pair_radio", e)
+                ok = False
+            self._pair_result = (radio, ok)
+            self._wake.set()
+        threading.Thread(target=job, name="bt-pair-radio", daemon=True).start()
+
+    def _check_radio(self, radio):
+        if self._search is not None and self._search.poll() is not None:
+            self._search = None
+        if self._pair_result is not None:
+            (new, ok), self._pair_result, self._pairing_radio = self._pair_result, None, ""
+            if ok:
+                run(["busctl", "--system", "set-property", "org.bluez", new["path"],
+                     "org.bluez.Device1", "Trusted", "b", "true"])
+                self._connect(new["path"], new["name"], False)
+            else:
+                self._say(f"{new['name']}: PAIRING FAILED")
+        # Send the sound there. The output shows up a moment after connecting.
+        if radio is None:
+            self._routed = ""
+        elif self._routed != radio["address"]:
+            number = sink_id(run(["pw-dump"], 8) or "", radio["address"])
+            if number is not None and run(["wpctl", "set-default", str(number)]) is not None:
+                self._routed = radio["address"]
+                log.info("sound goes to the car radio")
 
     # ── pairing ────────────────────────────────────────────────────
     def _open_pairing(self):

@@ -46,10 +46,13 @@ def main():
         from core import theme
         from core.data_manager import DataManager
         from screens.main_window import MainWindow
-        from screens.gauge_screen import GAUGE_KEYS
+        if state.get("display", "layout", default="v1") == "v3":
+            from screens.console_screen import CONSOLE_KEYS as keys     # fewer questions, faster RPM
+        else:
+            from screens.gauge_screen import GAUGE_KEYS as keys
 
         # Data pipeline: one active source (simulated / live / emulator / replay)
-        state.data = DataManager(state, keys=GAUGE_KEYS)
+        state.data = DataManager(state, keys=keys)
         app.aboutToQuit.connect(state.data.shutdown)
         app.aboutToQuit.connect(diag.shutdown)      # last: stores metrics, marks clean exit
 

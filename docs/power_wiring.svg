@@ -1,43 +1,91 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1300 720" font-family="Arial, Helvetica, sans-serif"><rect width="1300" height="720" fill="#0b0b0b"/>
-<text x="40" y="50" text-anchor="start" fill="#ff9a1f" font-size="28">RX-8 head unit: power and ignition signal</text>
-<polyline points="250,150 470,150" fill="none" stroke="#ff5a4a" stroke-width="5"/>
-<polyline points="250,430 640,430" fill="none" stroke="#ffd23f" stroke-width="5"/>
-<polyline points="370,430 370,240 470,240" fill="none" stroke="#ffd23f" stroke-width="5"/>
-<polyline points="690,150 800,150" fill="none" stroke="#ff5a4a" stroke-width="5"/>
-<polyline points="1000,150 1080,150" fill="none" stroke="#5fe08a" stroke-width="5"/>
-<polyline points="880,430 1080,430" fill="none" stroke="#5fe08a" stroke-width="5"/>
-<polyline points="880,480 1080,480" fill="none" stroke="#8fa3b0" stroke-width="5"/>
-<polyline points="595,290 595,600" fill="none" stroke="#8fa3b0" stroke-width="5"/>
-<polyline points="930,220 930,600" fill="none" stroke="#8fa3b0" stroke-width="5"/>
-<polyline points="720,520 720,600" fill="none" stroke="#8fa3b0" stroke-width="5"/>
-<polyline points="140,600 930,600" fill="none" stroke="#8fa3b0" stroke-width="5"/>
-<rect x="40" y="105" width="210" height="90" fill="#000" stroke="#ff5a4a" stroke-width="3"/><text x="145.0" y="135" text-anchor="middle" fill="#fff" font-size="21" font-weight="bold">Permanent 12 V</text><text x="145.0" y="161" text-anchor="middle" fill="#c9c2bb" font-size="17">blue/red (measure!)</text>
-<rect x="40" y="385" width="210" height="90" fill="#000" stroke="#ffd23f" stroke-width="3"/><text x="145.0" y="415" text-anchor="middle" fill="#fff" font-size="21" font-weight="bold">ACC 12 V (key)</text><text x="145.0" y="441" text-anchor="middle" fill="#c9c2bb" font-size="17">green/orange (measure!)</text>
-<rect x="470" y="105" width="220" height="185" fill="#000" stroke="#ff9a1f" stroke-width="3"/><text x="580.0" y="204.5" text-anchor="middle" fill="#fff" font-size="21" font-weight="bold">Delay relay 60 s</text>
-<rect x="800" y="105" width="200" height="115" fill="#000" stroke="#ff9a1f" stroke-width="3"/><text x="900.0" y="135" text-anchor="middle" fill="#fff" font-size="21" font-weight="bold">Converter</text><text x="900.0" y="161" text-anchor="middle" fill="#c9c2bb" font-size="17">12 V to 5 V, 5 A</text><text x="900.0" y="184" text-anchor="middle" fill="#c9c2bb" font-size="17">USB-C</text>
-<rect x="1080" y="105" width="180" height="115" fill="#000" stroke="#5fe08a" stroke-width="3"/><text x="1170.0" y="135" text-anchor="middle" fill="#fff" font-size="21" font-weight="bold">Pi 5</text><text x="1170.0" y="161" text-anchor="middle" fill="#c9c2bb" font-size="17">USB-C power</text><text x="1170.0" y="184" text-anchor="middle" fill="#c9c2bb" font-size="17">+ display via USB</text>
-<rect x="640" y="385" width="240" height="135" fill="#000" stroke="#ff9a1f" stroke-width="3"/><text x="760.0" y="415" text-anchor="middle" fill="#fff" font-size="21" font-weight="bold">Optocoupler PC817</text><text x="760.0" y="441" text-anchor="middle" fill="#c9c2bb" font-size="17">keeps 12 V away</text><text x="760.0" y="464" text-anchor="middle" fill="#c9c2bb" font-size="17">from the Pi</text>
-<rect x="1080" y="385" width="180" height="135" fill="#000" stroke="#5fe08a" stroke-width="3"/><text x="1170" y="372" text-anchor="middle" fill="#fff" font-size="21" font-weight="bold">Pi 5 header</text>
-<rect x="40" y="570" width="210" height="60" fill="#000" stroke="#8fa3b0" stroke-width="3"/><text x="145.0" y="607.0" text-anchor="middle" fill="#fff" font-size="21" font-weight="bold">Body ground</text>
-<text x="484" y="157" text-anchor="start" fill="#fff" font-size="17">30</text>
-<text x="484" y="247" text-anchor="start" fill="#fff" font-size="17">15</text>
-<text x="676" y="157" text-anchor="end" fill="#fff" font-size="17">87</text>
-<text x="595" y="280" text-anchor="middle" fill="#fff" font-size="17">31</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1300 870" font-family="Arial, Helvetica, sans-serif"><rect width="1300" height="870" fill="#0b0b0b"/>
+<text x="40" y="50" text-anchor="start" fill="#ff9a1f" font-size="28" >RX-8 head unit: the Pi holds its own power on</text>
+<polyline points="250,150 520,150" fill="none" stroke="#ff5a4a" stroke-width="5"/>
+<polyline points="730,150 860,150" fill="none" stroke="#ff5a4a" stroke-width="5"/>
+<polyline points="1040,150 1100,150" fill="none" stroke="#5fe08a" stroke-width="5"/>
+<polyline points="790,150 790,400" fill="none" stroke="#ff5a4a" stroke-width="5"/>
+<polyline points="610,460 400,460 400,230" fill="none" stroke="#c08cff" stroke-width="5"/>
+<polyline points="250,415 320,415 320,230 400,230" fill="none" stroke="#ffd23f" stroke-width="5"/>
+<polyline points="400,230 520,230" fill="none" stroke="#c08cff" stroke-width="5"/>
+<polyline points="520,320 460,320" fill="none" stroke="#8fa3b0" stroke-width="5"/>
+<polyline points="460,230 460,320" fill="none" stroke="#c08cff" stroke-width="5"/>
+<polyline points="460,320 460,342" fill="none" stroke="#8fa3b0" stroke-width="5"/>
+<line x1="442" y1="342" x2="478" y2="342" stroke="#8fa3b0" stroke-width="4"/>
+<line x1="448" y1="349" x2="472" y2="349" stroke="#8fa3b0" stroke-width="4"/>
+<line x1="454" y1="356" x2="466" y2="356" stroke="#8fa3b0" stroke-width="4"/>
+<polyline points="950,220 950,242" fill="none" stroke="#8fa3b0" stroke-width="5"/>
+<line x1="932" y1="242" x2="968" y2="242" stroke="#8fa3b0" stroke-width="4"/>
+<line x1="938" y1="249" x2="962" y2="249" stroke="#8fa3b0" stroke-width="4"/>
+<line x1="944" y1="256" x2="956" y2="256" stroke="#8fa3b0" stroke-width="4"/>
+<polyline points="320,415 320,660 640,660" fill="none" stroke="#ffd23f" stroke-width="5"/>
+<polyline points="640,720 600,720" fill="none" stroke="#8fa3b0" stroke-width="5"/>
+<polyline points="600,720 600,742" fill="none" stroke="#8fa3b0" stroke-width="5"/>
+<line x1="582" y1="742" x2="618" y2="742" stroke="#8fa3b0" stroke-width="4"/>
+<line x1="588" y1="749" x2="612" y2="749" stroke="#8fa3b0" stroke-width="4"/>
+<line x1="594" y1="756" x2="606" y2="756" stroke="#8fa3b0" stroke-width="4"/>
+<polyline points="880,430 1080,430" fill="none" stroke="#ff5a4a" stroke-width="5"/>
+<polyline points="880,470 1080,470" fill="none" stroke="#5fe08a" stroke-width="5"/>
+<polyline points="880,510 1080,510" fill="none" stroke="#8fa3b0" stroke-width="5"/>
+<polyline points="880,660 1080,660" fill="none" stroke="#5fe08a" stroke-width="5"/>
+<polyline points="880,710 1080,710" fill="none" stroke="#8fa3b0" stroke-width="5"/>
+<rect x="40" y="105" width="210" height="90" fill="#000" stroke="#ff5a4a" stroke-width="3"/>
+<text x="145.0" y="135" text-anchor="middle" fill="#fff" font-size="21" font-weight="bold">Permanent 12 V</text>
+<text x="145.0" y="161" text-anchor="middle" fill="#c9c2bb" font-size="17" >blue/red (measure!)</text>
+<rect x="40" y="370" width="210" height="90" fill="#000" stroke="#ffd23f" stroke-width="3"/>
+<text x="145.0" y="400" text-anchor="middle" fill="#fff" font-size="21" font-weight="bold">ACC 12 V (key)</text>
+<text x="145.0" y="426" text-anchor="middle" fill="#c9c2bb" font-size="17" >green/orange (measure!)</text>
+<rect x="520" y="105" width="210" height="260" fill="#000" stroke="#ff9a1f" stroke-width="3"/>
+<text x="625.0" y="280" text-anchor="middle" fill="#fff" font-size="21" font-weight="bold">Main relay K1</text>
+<text x="625.0" y="306" text-anchor="middle" fill="#c9c2bb" font-size="17" >12 V, 30 A</text>
+<rect x="860" y="105" width="180" height="115" fill="#000" stroke="#ff9a1f" stroke-width="3"/>
+<text x="950.0" y="135" text-anchor="middle" fill="#fff" font-size="21" font-weight="bold">Converter</text>
+<text x="950.0" y="161" text-anchor="middle" fill="#c9c2bb" font-size="17" >12 V to 5 V, 5 A</text>
+<text x="950.0" y="184" text-anchor="middle" fill="#c9c2bb" font-size="17" >USB-C</text>
+<rect x="1100" y="105" width="160" height="115" fill="#000" stroke="#5fe08a" stroke-width="3"/>
+<text x="1180.0" y="135" text-anchor="middle" fill="#fff" font-size="21" font-weight="bold">Pi 5</text>
+<text x="1180.0" y="161" text-anchor="middle" fill="#c9c2bb" font-size="17" >USB-C power</text>
+<text x="1180.0" y="184" text-anchor="middle" fill="#c9c2bb" font-size="17" >+ display</text>
+<rect x="610" y="400" width="270" height="140" fill="#000" stroke="#c08cff" stroke-width="3"/>
+<text x="735" y="492" text-anchor="middle" fill="#fff" font-size="21" font-weight="bold">Hold relay K2</text>
+<text x="735" y="518" text-anchor="middle" fill="#c9c2bb" font-size="17" >3.3 V module</text>
+<rect x="640" y="620" width="240" height="130" fill="#000" stroke="#ff9a1f" stroke-width="3"/>
+<text x="760.0" y="690" text-anchor="middle" fill="#fff" font-size="21" font-weight="bold">Optocoupler</text>
+<text x="760.0" y="716" text-anchor="middle" fill="#c9c2bb" font-size="17" >12 V module</text>
+<rect x="1080" y="395" width="180" height="355" fill="#000" stroke="#5fe08a" stroke-width="3"/>
+<text x="1170.0" y="590" text-anchor="middle" fill="#fff" font-size="21" font-weight="bold">Pi 5 header</text>
 <rect x="290" y="132" width="70" height="36" fill="#0b0b0b" stroke="#ff5a4a" stroke-width="3"/>
-<text x="325" y="157" text-anchor="middle" fill="#fff" font-size="17">5 A</text>
-<rect x="275" y="412" width="60" height="36" fill="#0b0b0b" stroke="#ffd23f" stroke-width="3"/>
-<text x="305" y="437" text-anchor="middle" fill="#fff" font-size="17">1 A</text>
-<rect x="470" y="412" width="100" height="36" fill="#0b0b0b" stroke="#ffd23f" stroke-width="3"/>
-<text x="520" y="437" text-anchor="middle" fill="#fff" font-size="17">2.2 kΩ</text>
-<text x="745" y="137" text-anchor="middle" fill="#ff5a4a" font-size="17">12 V</text>
-<text x="1040" y="137" text-anchor="middle" fill="#5fe08a" font-size="17">5 V</text>
-<text x="1005" y="418" text-anchor="middle" fill="#5fe08a" font-size="17">signal</text>
-<text x="1005" y="503" text-anchor="middle" fill="#8fa3b0" font-size="17">GND</text>
-<text x="1094" y="437" text-anchor="start" fill="#fff" font-size="17">pin 11 (GPIO17)</text>
-<text x="1094" y="487" text-anchor="start" fill="#fff" font-size="17">pin 9 (GND)</text>
-<text x="655" y="437" text-anchor="start" fill="#fff" font-size="17">1</text>
-<text x="866" y="437" text-anchor="end" fill="#fff" font-size="17">4</text>
-<text x="866" y="487" text-anchor="end" fill="#fff" font-size="17">3</text>
-<text x="720" y="512" text-anchor="middle" fill="#fff" font-size="17">2</text>
-<text x="40" y="680" text-anchor="start" fill="#c9c2bb" font-size="17">Not drawn: diode 1N4148 across optocoupler pins 1 and 2, ring to pin 1. Pin 9 goes only to the optocoupler, not to body ground.</text>
-<rect x="581" y="420" width="28" height="20" fill="#0b0b0b"/><line x1="595" y1="420" x2="595" y2="440" stroke="#8fa3b0" stroke-width="5"/><path d="M581 430 A14 14 0 0 1 609 430" fill="none" stroke="#ffd23f" stroke-width="5"/><rect x="916" y="420" width="28" height="20" fill="#0b0b0b"/><line x1="930" y1="420" x2="930" y2="440" stroke="#8fa3b0" stroke-width="5"/><path d="M916 430 A14 14 0 0 1 944 430" fill="none" stroke="#5fe08a" stroke-width="5"/><rect x="916" y="470" width="28" height="20" fill="#0b0b0b"/><line x1="930" y1="470" x2="930" y2="490" stroke="#8fa3b0" stroke-width="5"/><path d="M916 480 A14 14 0 0 1 944 480" fill="none" stroke="#8fa3b0" stroke-width="5"/><circle cx="370" cy="430" r="8" fill="#ffd23f"/><circle cx="595" cy="600" r="8" fill="#8fa3b0"/><circle cx="720" cy="600" r="8" fill="#8fa3b0"/><circle cx="930" cy="600" r="8" fill="#8fa3b0"/><text x="40" y="655" fill="#c9c2bb" font-size="17">Lines are connected only at the dots.</text></svg>
+<text x="325.0" y="157" text-anchor="middle" fill="#fff" font-size="17" >5 A</text>
+<rect x="262" y="397" width="46" height="36" fill="#0b0b0b" stroke="#ffd23f" stroke-width="3"/>
+<text x="285.0" y="422" text-anchor="middle" fill="#fff" font-size="17" >1 A</text>
+<polygon points="347,217 347,243 371,230" fill="#ffd23f"/><line x1="372" y1="215" x2="372" y2="245" stroke="#fff" stroke-width="5"/>
+<text x="360" y="205" text-anchor="middle" fill="#fff" font-size="17" >D1</text>
+<polygon points="553,447 553,473 529,460" fill="#c08cff"/><line x1="528" y1="445" x2="528" y2="475" stroke="#fff" stroke-width="5"/>
+<text x="540" y="435" text-anchor="middle" fill="#fff" font-size="17" >D2</text>
+<polygon points="447,290 473,290 460,266" fill="#c08cff"/><line x1="445" y1="265" x2="475" y2="265" stroke="#fff" stroke-width="5"/>
+<text x="484" y="283" text-anchor="start" fill="#fff" font-size="17" >D3</text>
+<circle cx="790" cy="150" r="8" fill="#ff5a4a"/>
+<circle cx="320" cy="415" r="8" fill="#ffd23f"/>
+<circle cx="400" cy="230" r="8" fill="#c08cff"/>
+<circle cx="460" cy="230" r="8" fill="#c08cff"/>
+<circle cx="460" cy="320" r="8" fill="#8fa3b0"/>
+<text x="534" y="157" text-anchor="start" fill="#fff" font-size="17" >30</text>
+<text x="716" y="157" text-anchor="end" fill="#fff" font-size="17" >87</text>
+<text x="534" y="237" text-anchor="start" fill="#fff" font-size="17" >86</text>
+<text x="534" y="327" text-anchor="start" fill="#fff" font-size="17" >85</text>
+<text x="790" y="422" text-anchor="middle" fill="#fff" font-size="17" >COM</text>
+<text x="622" y="467" text-anchor="start" fill="#fff" font-size="17" >NO</text>
+<text x="866" y="437" text-anchor="end" fill="#fff" font-size="17" >VCC</text>
+<text x="1092" y="437" text-anchor="start" fill="#fff" font-size="17" >pin 4 (5 V)</text>
+<text x="866" y="477" text-anchor="end" fill="#fff" font-size="17" >IN</text>
+<text x="1092" y="477" text-anchor="start" fill="#fff" font-size="17" >pin 13 (GPIO27)</text>
+<text x="866" y="517" text-anchor="end" fill="#fff" font-size="17" >GND</text>
+<text x="1092" y="517" text-anchor="start" fill="#fff" font-size="17" >pin 14 (GND)</text>
+<text x="654" y="667" text-anchor="start" fill="#fff" font-size="17" >IN +</text>
+<text x="654" y="727" text-anchor="start" fill="#fff" font-size="17" >IN −</text>
+<text x="866" y="667" text-anchor="end" fill="#fff" font-size="17" >OUT</text>
+<text x="866" y="717" text-anchor="end" fill="#fff" font-size="17" >GND</text>
+<text x="1092" y="667" text-anchor="start" fill="#fff" font-size="17" >pin 11 (GPIO17)</text>
+<text x="1092" y="717" text-anchor="start" fill="#fff" font-size="17" >pin 9 (GND)</text>
+<text x="1070" y="137" text-anchor="middle" fill="#5fe08a" font-size="17" >5 V</text>
+<text x="40" y="815" text-anchor="start" fill="#c9c2bb" font-size="17" >D1, D2, D3: 1N4007. The ring on the diode is the white line. Without D1 the Pi never notices that the key is off.</text>
+<text x="40" y="842" text-anchor="start" fill="#c9c2bb" font-size="17" >Ground symbols: body ground. Lines are connected only at the dots. Optocoupler VCC stays unconnected.</text></svg>

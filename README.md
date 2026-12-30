@@ -48,6 +48,7 @@ core/
   event_store.py             SQLite history of distinct events, sessions, metrics
   gps.py                     gpsd reader in a background thread
   external_app.py            Runs Android Auto / Organic Maps, tab to come back
+  bt_audio.py                Phone -> Pi -> car radio (GTA adapter) over Bluetooth
   theme.py                   All colours, fonts, sizes — edit here for design
 screens/
   main_window.py             Root window + bottom nav bar

@@ -11,10 +11,12 @@ is on the audio screen.
 """
 
 import logging
+import os
 import shutil
 import subprocess
 
-from PyQt5.QtWidgets import QLineEdit
+from PyQt5.QtCore import QProcess, QTimer
+from PyQt5.QtWidgets import QApplication, QLineEdit
 
 from core import diagnostics as diag
 from core.data_sources import SOURCE_KINDS
@@ -23,6 +25,7 @@ from screens.console_widgets import (AMBER, GREEN, GREY, RED, WHITE, Button, Cho
 from screens.settings_screen import SettingsScreen
 
 log = logging.getLogger("rx8.settings")
+SETUP = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "setup")
 LEFT, CTRL, CTRL_W = 270, 450, 542          # label x, control x, control width
 
 
@@ -131,6 +134,10 @@ class ConsoleSettingsScreen(ConsolePage, SettingsScreen):
         self._verbose_cb.toggled.connect(diag.set_verbose)
         b = self._row("system", 266, "DIAGNOSTICS", Button("OPEN DEBUG PANEL", px=32), 268)
         b.triggered.connect(self.main_window.open_debug_panel)
+        self._update_btn = self._row("system", 176, "", Button("UPDATE", GREEN, px=36,
+                                                               confirm="TAP AGAIN"), 254, 738)
+        self._update_btn.triggered.connect(self._update_app)
+        self._updater = None
         # A second tap is needed, so a bump in the road cannot shut it down
         for label, colour, x, slot in (("REBOOT", AMBER, 270, self._reboot),
                                        ("SHUT DOWN", RED, 636, self._shutdown)):
@@ -195,6 +202,37 @@ class ConsoleSettingsScreen(ConsolePage, SettingsScreen):
             log.info("supported commands: %s", ", ".join(names))
             self._obd_status_lbl.setText(f"SCAN: {len(names)} commands supported. "
                                          "The list is in the log file (System page).")
+
+    # Update: setup/update.sh fetches the new version from GitHub and prints
+    # one result line. When something changed, the app restarts itself.
+    def _update_app(self):
+        if shutil.which("systemctl") is None:
+            return self._show_note("ONLY WORKS ON THE PI")
+        if self._updater is not None:
+            return
+        self._show_note("LOOKING FOR AN UPDATE")
+        self._updater = QProcess(self)
+        self._updater.finished.connect(self._update_done)
+        self._updater.start("bash", [os.path.join(SETUP, "update.sh")])
+
+    def _update_done(self, *_):
+        out = bytes(self._updater.readAllStandardOutput()).decode(errors="replace").strip()
+        err = bytes(self._updater.readAllStandardError()).decode(errors="replace").strip()
+        self._updater.deleteLater()
+        self._updater = None
+        result = out.splitlines()[-1] if out else "UPDATE FAILED"
+        log.info("update: %s %s", result, err)
+        self._show_note(result)
+        if result.startswith("UPDATED"):
+            QTimer.singleShot(1500, self._restart_app)
+
+    def _restart_app(self):
+        QProcess.startDetached("bash", [os.path.join(SETUP, "restart.sh"), str(os.getpid())])
+        QApplication.quit()
+
+    def _show_note(self, note):
+        self._note = note
+        self.update()
 
     def _power(self, action):
         self._save_all()

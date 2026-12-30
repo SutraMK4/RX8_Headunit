@@ -1,8 +1,9 @@
 """
 screens/console_audio.py
 ------------------------
-Layout v3 audio screen: what the phone is playing, playback buttons, phone
-pairing, and the Pi's own volume. Logic: core/bt_audio.py.
+Layout v3 audio screen: what the phone is playing, playback buttons, pairing of
+phones and of the car radio's Bluetooth adapter, and the Pi's own volume.
+Logic: core/bt_audio.py.
 
 The factory radio keeps its own sources (FM, CD). This screen is only about
 the sound that the Pi sends to it.
@@ -58,8 +59,8 @@ class ConsoleAudioScreen(ConsolePage, QWidget):
         super().__init__()
         self.audio = BluetoothAudio(self)
         self.s = self.audio.state
-        self._phone_page = False
-        self._phones = []
+        self._phone_page = self._radio_page = False
+        self._phones = []                   # what the rows show: phones or radios
 
         # playing page
         self.prev = self.place(IconButton("previous"), 32, 400, 180, 100)
@@ -79,8 +80,12 @@ class ConsoleAudioScreen(ConsolePage, QWidget):
             b = self.place(Button("CONNECT", px=30), 432, 150 + i * 76, 180, 64)
             b.triggered.connect(lambda n=i: self._row_pressed(n))
             self.rows.append(b)
-        self.pair = self.place(Button("PAIR NEW PHONE", GREEN, solid=True, px=38), 32, 400, 580, 100)
+        self.pair = self.place(Button("PAIR NEW PHONE", GREEN, solid=True, px=36), 32, 400, 285, 100)
         self.pair.triggered.connect(self.audio.start_pairing)
+        self.radio = self.place(Button("CAR RADIO", px=36), 327, 400, 285, 100)
+        self.radio.triggered.connect(self._open_radio_page)
+        self.search = self.place(Button("SEARCH", GREEN, solid=True, px=38), 32, 400, 580, 100)
+        self.search.triggered.connect(self.audio.start_search)
         self.confirm = self.place(Button("CODE MATCHES", GREEN, solid=True, px=38), 32, 400, 380, 100)
         self.confirm.triggered.connect(self.audio.confirm_pairing)
         self.cancel = self.place(Button("CANCEL", RED, px=38), 422, 400, 190, 100)
@@ -129,8 +134,18 @@ class ConsoleAudioScreen(ConsolePage, QWidget):
             self.audio.set_volume(value)
         self.update()
 
+    def _open_radio_page(self):
+        self._radio_page = True
+        if not any(r["paired"] for r in self.s["radios"]):
+            self.audio.start_search()
+        self._arrange()
+
     def _switch_page(self):
-        self._phone_page = not self._phone_page
+        if self._radio_page:                         # BACK: to the phones
+            self._radio_page = False
+            self.audio.stop_search()
+        else:
+            self._phone_page = not self._phone_page
         self._arrange()
 
     def _row_pressed(self, i):
@@ -138,6 +153,8 @@ class ConsoleAudioScreen(ConsolePage, QWidget):
             p = self._phones[i]
             if p["connected"]:
                 self.audio.disconnect_phone(p["path"])
+            elif self._radio_page:
+                self.audio.connect_radio(p)
             else:
                 self.audio.connect_phone(p["path"], p["name"])
 
@@ -156,22 +173,26 @@ class ConsoleAudioScreen(ConsolePage, QWidget):
         """Show the buttons that make sense in this state."""
         s, name = self.s, self.connected_phone()
         pairing, code = s["pairing"] > 0, bool(s["code"])
-        phones_view = self._phone_page or name is None
-        self._phones = s["phones"][:ROWS]
+        phones_view = self._phone_page or name is None or self._radio_page
+        radio = self._radio_page
+        self._phones = s["radios" if radio else "phones"][:ROWS]
         for b in (self.prev, self.play, self.next):
             b.setVisible(not phones_view and s["player"] is not None)
         playing = s["player"] is not None and s["player"]["status"] == "playing"
         self.play.setText("pause" if playing else "play")
-        self.switch.setVisible(name is not None and not pairing)
+        self.switch.setVisible((name is not None and not pairing) or radio)
         self.switch.setText("BACK" if phones_view else "PHONES")
         for i, b in enumerate(self.rows):
             b.setVisible(phones_view and not pairing and i < len(self._phones))
             if i < len(self._phones):
                 on = self._phones[i]["connected"]
                 b.setText("DISCONNECT" if on else "CONNECT")
-        self.pair.setVisible(phones_view and not pairing and s["bluetooth"])
-        self.confirm.setVisible(phones_view and code)
-        self.cancel.setVisible(phones_view and pairing)
+        for b in (self.pair, self.radio):
+            b.setVisible(phones_view and not radio and not pairing and s["bluetooth"])
+        self.search.setVisible(radio and s["bluetooth"] and not s["busy"])
+        self.search.setText(f"SEARCHING {s['searching']} S" if s["searching"] else "SEARCH")
+        self.confirm.setVisible(phones_view and not radio and code)
+        self.cancel.setVisible(phones_view and not radio and pairing)
         for w in (self.level, self.mute, *self.steps):
             w.setVisible(s["volume"] is not None)
         self.mute.colour = RED if s["muted"] else AMBER
@@ -193,11 +214,15 @@ class ConsoleAudioScreen(ConsolePage, QWidget):
         header(p, "AUDIO", "", status.upper()[:34], colour)
         frame(p, 12, 68, 620, 452, AMBER)
         frame(p, 642, 68, 370, 452, AMBER)
-        if self._phone_page or name is None:
+        if self._radio_page:
+            self._draw_radios(p)
+        elif self._phone_page or name is None:
             self._draw_phones(p)
         else:
             self._draw_song(p)
-        text(p, (662, 76, 200, 40), "VOLUME", 32, AMBER)
+        text(p, (662, 76, 130, 40), "VOLUME", 32, AMBER)
+        text(p, (792, 76, 200, 40), "TO CAR RADIO" if s["radio"] else "TO DISPLAY", 26,
+             GREEN if s["radio"] else GREY, Qt.AlignRight)
         if s["volume"] is None:
             wrapped(p, (662, 130, 330, 200), "No sound output found.", 30, GREY)
         else:
@@ -238,7 +263,17 @@ class ConsoleAudioScreen(ConsolePage, QWidget):
             text(p, (32, 310, 580, 40), f"Visible for {s['pairing']} s", 32, GREY)
         elif not self._phones:
             wrapped(p, (32, 170, 580, 150), "No phone paired yet.", 40, WHITE)
+        self._draw_rows(p)
+
+    def _draw_radios(self, p):
+        text(p, (32, 88, 300, 40), "CAR RADIO", 32, AMBER)
+        if not self._phones:
+            wrapped(p, (32, 150, 580, 230), "Set the car radio to its Bluetooth input. Turn Bluetooth "
+                    "off on phones that know the radio. Then tap SEARCH.", 36, WHITE)
+        self._draw_rows(p)
+
+    def _draw_rows(self, p):
         for i, phone in enumerate(self._phones):
-            if not s["pairing"]:
+            if self._radio_page or not self.s["pairing"]:
                 text(p, (32, 150 + i * 76, 385, 64), phone["name"], 40,
                      GREEN if phone["connected"] else WHITE, elide=True)

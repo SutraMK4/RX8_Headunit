@@ -3,6 +3,7 @@
 # and the ignition ON (or, on the desk, a jumper wire between pins 9 and 11):
 #     bash setup/install_ignition.sh
 # Undo: sudo systemctl disable --now rx8-ignition
+#       and remove the line gpio=27=op,dh from /boot/firmware/config.txt
 set -euo pipefail
 APP="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 [ "$(id -u)" -ne 0 ] || { echo "Run this without sudo."; exit 1; }
@@ -40,6 +41,14 @@ if ! grep -q '^POWER_OFF_ON_HALT=1' "$CONF" || ! grep -q '^WAKE_ON_GPIO=0' "$CON
     sudo rpi-eeprom-config --apply "$CONF"
 fi
 rm -f "$CONF"
+
+# Hold relay: GPIO27 high from the first seconds of the boot until the Pi is off
+BOOTCONF=/boot/firmware/config.txt
+grep -q '^gpio=27=op,dh' "$BOOTCONF" || printf '\n[all]\n# RX-8: hold relay\ngpio=27=op,dh\n' | sudo tee -a "$BOOTCONF" > /dev/null
+
+# A frozen Pi would keep its own power on and drain the battery: restart it instead
+sudo mkdir -p /etc/systemd/system.conf.d
+printf '[Manager]\nRuntimeWatchdogSec=15\n' | sudo tee /etc/systemd/system.conf.d/rx8-watchdog.conf > /dev/null
 
 sudo systemctl daemon-reload
 sudo systemctl enable --now rx8-ignition
